@@ -252,7 +252,7 @@ describe("TUI plugin wiring", () => {
     await harness.commands.get("openrouter.refresh").run()
     expect(harness.snapshotCalls.at(-1)).toEqual({ refresh: true })
     expect(harness.toasts.at(-1)).toMatchObject({ variant: "success" })
-    expect(harness.toasts.at(-1).message).toContain("15,50 $")
+    expect(harness.toasts.at(-1).message).toContain("15.50 $")
 
     // r is only bound while our panel is the active one.
     const refreshLayer = () => harness.layers.find((entry) => entry.layer.priority === 20)!
@@ -280,18 +280,18 @@ describe("TUI plugin wiring", () => {
     await flush()
     expect(harness.configureCalls[0]).toEqual({ enabled: false })
     expect(harness.toasts.at(-1)).toMatchObject({ variant: "success" })
-    expect(harness.toasts.at(-1).message).toContain("Orchestrateur désactivé")
+    expect(harness.toasts.at(-1).message).toContain("Orchestrator disabled")
 
     harness.commands.get("openrouter.orchestrator.toggle").run()
     await flush()
     expect(harness.configureCalls[1]).toEqual({ enabled: true })
-    expect(harness.toasts.at(-1).message).toContain("Orchestrateur activé")
+    expect(harness.toasts.at(-1).message).toContain("Orchestrator enabled")
     expect(harness.toasts.at(-1).message).toContain("mode promo")
 
     harness.commands.get("openrouter.orchestrator.mode").run()
     await flush()
     expect(harness.configureCalls[2]).toEqual({ mode: "eco" })
-    expect(harness.toasts.at(-1).message).toContain("mode éco")
+    expect(harness.toasts.at(-1).message).toContain("mode eco")
 
     await cleanup?.()
   })
@@ -335,7 +335,7 @@ describe("TUI plugin wiring", () => {
     harness.emit(low2)
     const warnings = harness.toasts.filter((toast) => toast.variant === "warning")
     expect(warnings).toHaveLength(1)
-    expect(warnings[0].message).toContain("Crédit OpenRouter faible : 2,50 $ restant.")
+    expect(warnings[0].message).toContain("Low OpenRouter credit: 2.50 $ remaining.")
 
     await cleanup?.()
   })
@@ -350,7 +350,7 @@ describe("TUI plugin wiring", () => {
     await flush()
     expect(harness.alerts).toHaveLength(1)
     expect(harness.alerts[0]).toMatchObject({ title: "OpenRouter" })
-    expect(harness.alerts[0].message).toContain("Crédit OpenRouter")
+    expect(harness.alerts[0].message).toContain("OpenRouter credit")
     await cleanup?.()
 
     // No snapshot from the server: commands still work and the dialog explains the problem.
@@ -360,7 +360,7 @@ describe("TUI plugin wiring", () => {
     await flush()
     failing.commands.get("openrouter.dashboard").run()
     await flush()
-    expect(failing.alerts[0].message).toContain("indisponible")
+    expect(failing.alerts[0].message).toContain("unavailable")
     await failing.commands.get("openrouter.refresh").run()
     expect(failing.toasts.at(-1)).toMatchObject({ variant: "error" })
     await cleanupFailing?.()
@@ -369,7 +369,7 @@ describe("TUI plugin wiring", () => {
   test("fallback dialog text matches the shared tool reports", () => {
     const snapshot = makeSnapshot()
     const message = `${buildBalanceText(snapshot)}\n\n${buildUsageText(snapshot, { source: "local", limit: 5 })}`
-    expect(message).toContain("Crédit restant")
+    expect(message).toContain("Remaining credit")
     expect(message).toContain("deepseek/deepseek-v4.1-flash-1214")
   })
 })

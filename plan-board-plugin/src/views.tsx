@@ -119,7 +119,7 @@ export function PlanSidebar(props: { ctx: Context; state: TuiViewState }) {
       borderColor={p().border}
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center">
-        <text fg={p().accent}>◆ Plan de développement</text>
+        <text fg={p().accent}>◆ Development plan</text>
         <Show when={snapshot()?.hasPlan} fallback={<text fg={p().faint}></text>}>
           <text fg={p().text}>{formatPercent(snapshot()!.stats.progress)}</text>
         </Show>
@@ -130,10 +130,10 @@ export function PlanSidebar(props: { ctx: Context; state: TuiViewState }) {
         fallback={
           <text fg={p().muted} marginTop={1} wrapMode="word">
             {props.state.loading
-              ? "Chargement du plan…"
+              ? "Loading plan…"
               : props.state.error
-                ? "Plan indisponible"
-                : "Aucun plan"}
+                ? "Plan unavailable"
+                : "No plan"}
           </text>
         }
       >
@@ -142,7 +142,7 @@ export function PlanSidebar(props: { ctx: Context; state: TuiViewState }) {
             when={snap().hasPlan && plan()}
             fallback={
               <text fg={p().muted} marginTop={1} wrapMode="word">
-                Aucun plan pour ce projet · /plan
+                No plan for this project · /plan
               </text>
             }
           >
@@ -154,8 +154,8 @@ export function PlanSidebar(props: { ctx: Context; state: TuiViewState }) {
               <text fg={p().text}>{formatPercent(snap().stats.progress)}</text>
             </box>
             <text fg={p().muted} wrapMode="none" truncate>
-              {snap().stats.done}/{snap().stats.effectiveTotal} terminés · {snap().stats.inProgress} en cours
-              {snap().stats.blocked > 0 ? ` · ${snap().stats.blocked} bloqué(s)` : ""}
+              {snap().stats.done}/{snap().stats.effectiveTotal} done · {snap().stats.inProgress} in progress
+              {snap().stats.blocked > 0 ? ` · ${snap().stats.blocked} blocked` : ""}
             </text>
 
             <box flexDirection="column" marginTop={1}>
@@ -163,7 +163,7 @@ export function PlanSidebar(props: { ctx: Context; state: TuiViewState }) {
                 when={items().length > 0}
                 fallback={
                   <text fg={p().success}>
-                    {snap().stats.effectiveTotal > 0 ? "Tout est terminé ✓" : "Aucune tâche active"}
+                    {snap().stats.effectiveTotal > 0 ? "All done ✓" : "No active tasks"}
                   </text>
                 }
               >
@@ -186,7 +186,7 @@ export function PlanSidebar(props: { ctx: Context; state: TuiViewState }) {
             </box>
 
             <text fg={p().faint} marginTop={1}>
-              /plan · r actualiser
+              /plan · r refresh
             </text>
           </Show>
         )}
@@ -219,7 +219,7 @@ function ProgressCard(props: { ctx: Context; snapshot: PlanSnapshot; wide: boole
           <text fg={p().text}>{formatPercent(stats().progress)}</text>
         </box>
         <text fg={p().muted}>
-          {stats().done}/{stats().effectiveTotal} terminés
+          {stats().done}/{stats().effectiveTotal} done
         </text>
       </box>
       <Show
@@ -227,26 +227,26 @@ function ProgressCard(props: { ctx: Context; snapshot: PlanSnapshot; wide: boole
         fallback={
           <box flexDirection="column">
             <box flexDirection="row" gap={2}>
-              <text fg={stats().inProgress > 0 ? p().info : p().faint}>En cours {stats().inProgress}</text>
-              <text fg={stats().todo > 0 ? p().muted : p().faint}>À faire {stats().todo}</text>
-              <text fg={stats().blocked > 0 ? p().error : p().faint}>Bloqué {stats().blocked}</text>
+              <text fg={stats().inProgress > 0 ? p().info : p().faint}>In progress {stats().inProgress}</text>
+              <text fg={stats().todo > 0 ? p().muted : p().faint}>To do {stats().todo}</text>
+              <text fg={stats().blocked > 0 ? p().error : p().faint}>Blocked {stats().blocked}</text>
             </box>
             <box flexDirection="row" gap={2}>
-              <text fg={stats().done > 0 ? p().success : p().faint}>Terminé {stats().done}</text>
+              <text fg={stats().done > 0 ? p().success : p().faint}>Done {stats().done}</text>
               <Show when={stats().cancelled > 0}>
-                <text fg={p().faint}>Annulé {stats().cancelled}</text>
+                <text fg={p().faint}>Cancelled {stats().cancelled}</text>
               </Show>
             </box>
           </box>
         }
       >
         <box flexDirection="row" gap={2}>
-          <text fg={stats().inProgress > 0 ? p().info : p().faint}>En cours {stats().inProgress}</text>
-          <text fg={stats().todo > 0 ? p().muted : p().faint}>À faire {stats().todo}</text>
-          <text fg={stats().blocked > 0 ? p().error : p().faint}>Bloqué {stats().blocked}</text>
-          <text fg={stats().done > 0 ? p().success : p().faint}>Terminé {stats().done}</text>
+          <text fg={stats().inProgress > 0 ? p().info : p().faint}>In progress {stats().inProgress}</text>
+          <text fg={stats().todo > 0 ? p().muted : p().faint}>To do {stats().todo}</text>
+          <text fg={stats().blocked > 0 ? p().error : p().faint}>Blocked {stats().blocked}</text>
+          <text fg={stats().done > 0 ? p().success : p().faint}>Done {stats().done}</text>
           <Show when={stats().cancelled > 0}>
-            <text fg={p().faint}>Annulé {stats().cancelled}</text>
+            <text fg={p().faint}>Cancelled {stats().cancelled}</text>
           </Show>
         </box>
       </Show>
@@ -260,7 +260,7 @@ function TaskRow(props: { ctx: Context; task: PlanTask; wide: boolean }) {
   const detail = () => {
     const bits: string[] = []
     if (task().priority === "high" || task().priority === "medium") {
-      bits.push(`priorité ${priorityLabel(task().priority)}`)
+      bits.push(`priority ${priorityLabel(task().priority)}`)
     }
     if (task().notes) bits.push(task().notes!)
     return bits.join(" — ")
@@ -316,17 +316,17 @@ function EmptyState(props: { ctx: Context }) {
   const p = () => palette(props.ctx)
   return (
     <box flexDirection="column" border={["left"]} borderColor={p().accent} paddingLeft={1} gap={1} marginTop={1}>
-      <text fg={p().text}>Aucun plan de développement pour ce projet.</text>
+      <text fg={p().text}>No development plan for this project yet.</text>
       <text fg={p().muted} wrapMode="word">
-        Demandez à l'agent de créer le plan : il appellera l'outil plan_update avec les tâches, leur statut et le ou les
-        agents responsables. Le panneau se met à jour en direct.
+        Ask the agent to create the plan: it will call the plan_update tool with the tasks, their status and the
+        responsible agent(s). The panel updates live.
       </text>
       <text fg={p().faint} wrapMode="word">
-        Outils : plan_update (créer / remplacer), plan_get (relire). Exemple : « Crée le plan de développement de la
-        fonctionnalité X avec les étapes, leur statut et les agents responsables. »
+        Tools: plan_update (create / replace), plan_get (read). Example: "Create the development plan for feature X with
+        the steps, their status and the responsible agents."
       </text>
       <text fg={p().accent} wrapMode="word">
-        Statuts : todo · in_progress · blocked · done · cancelled
+        Statuses: todo · in_progress · blocked · done · cancelled
       </text>
     </box>
   )
@@ -358,16 +358,16 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
   }
 
   const footerText = () => {
-    if (!snapshot()?.hasPlan) return "[r] actualiser · Échap fermer"
+    if (!snapshot()?.hasPlan) return "[r] refresh · Esc close"
     if (props.panel.width >= 86) {
-      return `[r] actualiser · [f] plein écran · [c] ${
-        props.state.showDone ? "masquer les tâches terminées" : "tout afficher"
-      } · Échap fermer`
+      return `[r] refresh · [f] fullscreen · [c] ${
+        props.state.showDone ? "hide done tasks" : "show all"
+      } · Esc close`
     }
     if (props.panel.width >= 64) {
-      return `[r] actualiser · [f] plein écran · [c] ${props.state.showDone ? "masquer terminés" : "tout afficher"}`
+      return `[r] refresh · [f] fullscreen · [c] ${props.state.showDone ? "hide done" : "show all"}`
     }
-    return `[r] actualiser · [c] ${props.state.showDone ? "masquer terminés" : "tout afficher"}`
+    return `[r] refresh · [c] ${props.state.showDone ? "hide done" : "show all"}`
   }
 
   return (
@@ -383,7 +383,7 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center" flexShrink={0}>
         <box flexDirection="row" gap={1}>
-          <text fg={p().accent}>◆ Plan de développement</text>
+          <text fg={p().accent}>◆ Development plan</text>
           <Show when={props.panel.width >= 76 && plan()}>
             <text fg={p().faint} wrapMode="none" truncate>
               · {snapshot()!.project.name}
@@ -392,11 +392,11 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
         </box>
         <text fg={p().faint}>
           {props.state.refreshing
-            ? "actualisation…"
+            ? "refreshing…"
             : snapshot()?.plan
-              ? `actualisé ${formatRelativeTime(snapshot()!.plan!.updatedAt)}`
+              ? `updated ${formatRelativeTime(snapshot()!.plan!.updatedAt)}`
               : props.state.loading
-                ? "chargement…"
+                ? "loading…"
                 : ""}
         </text>
       </box>
@@ -407,14 +407,14 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
           <box flexDirection="column" flexGrow={1} paddingTop={1}>
             <Show
               when={props.state.error}
-              fallback={<text fg={p().muted}>Chargement du plan de développement…</text>}
+              fallback={<text fg={p().muted}>Loading development plan…</text>}
             >
               {(error) => (
                 <box flexDirection="column" gap={1}>
                   <text fg={p().error} wrapMode="word">
                     {error()}
                   </text>
-                  <text fg={p().muted}>Appuyez sur r pour réessayer.</text>
+                  <text fg={p().muted}>Press r to retry.</text>
                 </box>
               )}
             </Show>
@@ -469,8 +469,8 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
                     <box flexDirection="column" marginTop={1}>
                       <text fg={p().muted} wrapMode="word">
                         {group.phase
-                          ? `${group.phase} · ${group.stats.done}/${group.stats.effectiveTotal} terminés`
-                          : "Tâches"}
+                          ? `${group.phase} · ${group.stats.done}/${group.stats.effectiveTotal} done`
+                          : "Tasks"}
                       </text>
                       <For each={group.tasks}>{(task) => <TaskRow ctx={props.ctx} task={task} wide={wide()} />}</For>
                     </box>
@@ -479,13 +479,13 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
 
                 <Show when={visibleGroups().length === 0}>
                   <text fg={p().faint} marginTop={1}>
-                    Aucune tâche à afficher avec ce filtre.
+                    No tasks to show with this filter.
                   </text>
                 </Show>
 
                 <Show when={hiddenCount() > 0}>
                   <text fg={p().faint} marginTop={1}>
-                    {hiddenCount()} tâche(s) terminée(s) ou annulée(s) masquée(s) — [c] pour tout afficher.
+                    {hiddenCount()} done/cancelled task(s) hidden — press [c] to show all.
                   </text>
                 </Show>
 
@@ -493,11 +493,11 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
 
                 <box flexDirection="column" marginTop={1}>
                   <text fg={p().faint} wrapMode="word">
-                    Dernière mise à jour : {formatDateTime(plan()!.updatedAt)}
-                    {plan()!.updatedBy ? ` · par @${plan()!.updatedBy}` : ""} · projet {snap().project.name}
+                    Last updated: {formatDateTime(plan()!.updatedAt)}
+                    {plan()!.updatedBy ? ` · by @${plan()!.updatedBy}` : ""} · project {snap().project.name}
                   </text>
                   <text fg={p().faint} wrapMode="word">
-                    Mis à jour par l'agent avec plan_update · relu avec plan_get
+                    Updated by the agent with plan_update · read with plan_get
                   </text>
                 </box>
               </box>

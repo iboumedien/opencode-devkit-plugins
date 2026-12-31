@@ -62,7 +62,7 @@ describe("task classification", () => {
   })
 
   test("falls back to quick for short generic prompts and code wins over writing when both tie", () => {
-    const greeting = classifyTask("Bonjour, peux-tu m'aider ?")
+    const greeting = classifyTask("Hello, can you help me?")
     expect(greeting.task).toBe("quick")
     expect(greeting.confidence).toBe(0)
     expect(classifyTask("write a function that sorts an array").task).toBe("code")
@@ -70,12 +70,12 @@ describe("task classification", () => {
   })
 
   test("classifies image prompts as vision and reports confidence and keywords", () => {
-    const vision = classifyTask("Décris ce graphique", { hasImages: true })
+    const vision = classifyTask("Describe this chart", { hasImages: true })
     expect(vision).toMatchObject({ task: "vision", hasImages: true, confidence: 1, source: "heuristic" })
     expect(vision.reason).toContain("image")
 
-    const code = classifyTask("Corrige ce bug TypeScript")
-    expect(code.matched).toEqual(expect.arrayContaining(["corrige", "bug", "typescript"]))
+    const code = classifyTask("Fix this TypeScript bug")
+    expect(code.matched).toEqual(expect.arrayContaining(["fix", "bug", "typescript"]))
     expect(code.confidence).toBeGreaterThan(0)
     expect(code.source).toBe("heuristic")
   })
@@ -105,7 +105,7 @@ describe("promo-aware routing", () => {
     const result = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos,
       mode: "promo",
@@ -125,7 +125,7 @@ describe("promo-aware routing", () => {
     expect(result.selected!.estimatedCostUsd).toBeLessThan(result.selected!.listCostUsd)
     expect(result.eligibleCount).toBe(3)
     expect(result.promoEligibleCount).toBe(2)
-    expect(result.selected!.reason).toContain("promo la moins chère")
+    expect(result.selected!.reason).toContain("cheapest promo")
     expect(result.alternatives.map((candidate) => candidate.modelID)).toContain("vendor/output-cheap")
     expect(result.alternatives.map((candidate) => candidate.modelID)).not.toContain("vendor/nonpromo")
   })
@@ -134,7 +134,7 @@ describe("promo-aware routing", () => {
     const code = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Corrige ce bug TypeScript dans la fonction de paiement",
+      prompt: "Fix this TypeScript bug in the payment function",
       models,
       promos,
       mode: "promo",
@@ -143,7 +143,7 @@ describe("promo-aware routing", () => {
     const summary = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Résume ce long document",
+      prompt: "Summarize this long document",
       models,
       promos,
       mode: "promo",
@@ -161,7 +161,7 @@ describe("promo-aware routing", () => {
     const result = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos,
       mode: "eco",
@@ -169,12 +169,12 @@ describe("promo-aware routing", () => {
     })
     expect(result.selected?.modelID).toBe("vendor/nonpromo")
     expect(result.selected?.promo).toBe(false)
-    expect(result.selected?.reason).toContain("mode éco")
+    expect(result.selected?.reason).toContain("eco mode")
 
     const promoFree = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos: [promo("vendor/nonpromo", 10, 0, 0, 10)],
       mode: "eco",
@@ -189,14 +189,14 @@ describe("promo-aware routing", () => {
     const result = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Corrige ce bug TypeScript",
+      prompt: "Fix this TypeScript bug",
       models,
       promos: [],
       mode: "promo",
       now: NOW,
     })
     expect(result.selected?.modelID).toBe("vendor/nonpromo")
-    expect(result.selected?.reason).toContain("aucune promo éligible")
+    expect(result.selected?.reason).toContain("no eligible promo")
     expect(result.promoEligibleCount).toBe(0)
   })
 
@@ -209,7 +209,7 @@ describe("promo-aware routing", () => {
     const active = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models: [promoted],
       promos: [],
       mode: "promo",
@@ -226,7 +226,7 @@ describe("promo-aware routing", () => {
     const expired = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models: [promoted],
       promos: [],
       mode: "promo",
@@ -245,7 +245,7 @@ describe("promo-aware routing", () => {
     const alias = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models: [model({ modelID: "vendor/alias-latest" })],
       promos: [promo("~vendor/alias-latest", 30, 0.1, 0.2)],
       mode: "promo",
@@ -256,7 +256,7 @@ describe("promo-aware routing", () => {
     const dated = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models: [model({ modelID: "vendor/dated-model-20261217" })],
       promos: [promo("vendor/dated-model", 20, 0.05, 0.1)],
       mode: "promo",
@@ -269,7 +269,7 @@ describe("promo-aware routing", () => {
     const result = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models: [model({ modelID: "vendor/weird-promo", cost: [{ input: 0.01, output: 0.02 }] })],
       promos: [promo("vendor/weird-promo", 50, 0.5, 1)],
       mode: "promo",
@@ -300,7 +300,7 @@ describe("eligibility by task and request kind", () => {
     const code = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Corrige ce bug TypeScript dans la fonction",
+      prompt: "Fix this TypeScript bug in the function",
       models,
       promos: [],
       mode: "eco",
@@ -314,7 +314,7 @@ describe("eligibility by task and request kind", () => {
     const quick = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos: [],
       mode: "eco",
@@ -344,7 +344,7 @@ describe("eligibility by task and request kind", () => {
     const image = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Décris ce graphique",
+      prompt: "Describe this chart",
       hasImages: true,
       models,
       promos: [],
@@ -394,20 +394,20 @@ describe("eligibility by task and request kind", () => {
       now: NOW,
     })
     expect(result.selected).toBeUndefined()
-    expect(result.error).toContain("Aucun modèle éligible")
-    expect(result.error).toContain("entrée image")
+    expect(result.error).toContain("No eligible model")
+    expect(result.error).toContain("image input")
     expect(result.alternatives).toEqual([])
 
     const providerless = routeModel({
       providerID: "missing",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos: [],
       mode: "promo",
       now: NOW,
     })
-    expect(providerless.error).toContain("Aucun modèle éligible")
+    expect(providerless.error).toContain("No eligible model")
   })
 })
 
@@ -423,7 +423,7 @@ describe("forced routes", () => {
     const direct = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos,
       mode: "promo",
@@ -431,13 +431,13 @@ describe("forced routes", () => {
       now: NOW,
     })
     expect(direct.selected).toMatchObject({ modelID: "vendor/nonpromo", forced: true, promo: false })
-    expect(direct.selected?.reason).toContain("route forcée")
+    expect(direct.selected?.reason).toContain("forced route")
     expect(direct.route).toMatchObject({ task: "quick", forced: true, modelID: "vendor/nonpromo" })
 
     const prefixed = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos,
       mode: "promo",
@@ -451,7 +451,7 @@ describe("forced routes", () => {
     const missing = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos,
       mode: "promo",
@@ -460,12 +460,12 @@ describe("forced routes", () => {
     })
     expect(missing.selected?.modelID).toBe("vendor/promo")
     expect(missing.forcedFallback).toBe(true)
-    expect(missing.selected?.reason).toContain("introuvable")
+    expect(missing.selected?.reason).toContain("not found")
 
     const ineligible = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models,
       promos,
       mode: "promo",
@@ -474,14 +474,14 @@ describe("forced routes", () => {
     })
     expect(ineligible.selected?.modelID).toBe("vendor/promo")
     expect(ineligible.forcedFallback).toBe(true)
-    expect(ineligible.selected?.reason).toContain("outils non supportés")
+    expect(ineligible.selected?.reason).toContain("tools not supported")
   })
 })
 
 describe("chosen orchestrator model display helper", () => {
   const route = (task: "quick" | "code", modelID: string, modelName: string) => ({
     task,
-    label: task === "quick" ? "Rapide" : "Code",
+    label: task === "quick" ? "Quick" : "Code",
     providerID: "openrouter",
     modelID,
     modelName,
@@ -495,7 +495,7 @@ describe("chosen orchestrator model display helper", () => {
     estimatedInputTokens: 1000,
     estimatedOutputTokens: 500,
     contextLength: 128_000,
-    reason: "promo la moins chère (-50 %)",
+    reason: "cheapest promo (-50%)",
   })
   const snapshotWith = (orchestrator?: Partial<OrchestratorSnapshot>): Snapshot =>
     ({ version: 1, orchestrator: orchestrator as OrchestratorSnapshot | undefined }) as Snapshot
@@ -523,7 +523,7 @@ describe("chosen orchestrator model display helper", () => {
           discountPercent: 50,
           estimatedCostUsd: 0.001,
           listCostUsd: 0.002,
-          reason: "promo la moins chère (-50 %)",
+          reason: "cheapest promo (-50%)",
           source: "prompt",
         },
       }),
@@ -631,7 +631,7 @@ describe("model normalization and tiered pricing", () => {
     const short = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Bonjour",
+      prompt: "Hello",
       models: [tiered],
       promos: [],
       mode: "eco",

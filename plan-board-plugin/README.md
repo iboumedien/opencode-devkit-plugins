@@ -1,217 +1,217 @@
 # opencode-plan-board
 
-Plugin OpenCode V2 qui affiche un **plan de développement vivant** : tâches, statuts d'avancement et **agent(s) responsable(s)**, dans la TUI (panneau `/plan`, barre latérale, pied de page) et via des outils pour les agents (`plan_update`, `plan_get`).
+OpenCode V2 plugin that displays a **live development plan**: tasks, progress statuses and **responsible agent(s)**, in the TUI (`/plan` panel, sidebar, footer) and through tools for agents (`plan_update`, `plan_get`).
 
-- **Serveur** : stocke le plan par projet, expose l'outil `plan_update` (créer / remplacer) et `plan_get` (relire), ainsi qu'un RPC `dev-plan`.
-- **TUI** : panneau « Plan de développement » avec barre de progression, phases, statuts, notes, agents ; carte compacte dans la barre latérale ; `PLAN x/y` dans le pied de page d'accueil ; commande `/plan`.
-- **Temps réel** : dès qu'un agent appelle `plan_update`, le panneau et la barre latérale se mettent à jour via l'événement RPC `updated`, sans actualisation manuelle.
+- **Server**: stores the plan per project, exposes the `plan_update` tool (create / replace) and `plan_get` (read), as well as a `dev-plan` RPC.
+- **TUI**: "Development plan" panel with progress bar, phases, statuses, notes and agents; compact card in the sidebar; `PLAN x/y` in the home footer; `/plan` command.
+- **Real time**: as soon as an agent calls `plan_update`, the panel and sidebar update via the `updated` RPC event, without manual refresh.
 
-## Aperçu du panneau
+## Panel overview
 
-![Panneau Plan de développement — phases, tâches, statuts et agents](../screenshots/plan-board-dashboard.png)
+![Development plan panel — phases, tasks, statuses and agents](../screenshots/plan-board-dashboard.png)
 
 ```text
-  ◆ Plan de développement · portail-client                                   actualisé à l'instant
+  ◆ Development plan · client-portal                                       updated just now
 
-  Refonte du portail client
-  Moderniser le portail en trois étapes : socle, panneau d'administration, déploiement.
+  Client portal redesign
+  Modernize the portal in three steps: foundation, admin panel, deployment.
 
   ┌────────────────────────────────────────────────────────────────────────────────────────────┐
-  │ █████████░░░░░░░░░░░░░░░░░░░ 33 %                                             2/6 terminés │
-  │ En cours 2  À faire 1  Bloqué 1  Terminé 2  Annulé 1                                       │
+  │ █████████░░░░░░░░░░░░░░░░░░░ 33%                                             2/6 done │
+  │ In progress 2  To do 1  Blocked 1  Done 2  Cancelled 1                                     │
   └────────────────────────────────────────────────────────────────────────────────────────────┘
 
-  Phase 1 — Socle · 2/2 terminés
-  ✓ Initialiser le socle Next.js, TypeScript strict et Vitest                             @build
-    Typecheck et tests verts
-  ✓ Modéliser les tâches et leurs statuts                                                 @build
+  Phase 1 — Foundation · 2/2 done
+  ✓ Set up the Next.js foundation, strict TypeScript and Vitest                           @build
+    Typecheck and tests green
+  ✓ Model tasks and their statuses                                                        @build
 
-  Phase 2 — Interface · 0/3 terminés
-  ◐ Créer le panneau OpenTUI (progression, phases, agents)                          @build @Itri
-    priorité haute
-  ◐ Ajouter la carte barre latérale et le pied de page                                     @Itri
-  ○ Documenter l'outil plan_update pour les agents                                        @Benna
-    priorité moyenne
+  Phase 2 — Interface · 0/3 done
+  ◐ Build the OpenTUI panel (progress, phases, agents)                             @build @Itri
+    priority high
+  ◐ Add the sidebar card and footer                                                        @Itri
+  ○ Document the plan_update tool for agents                                              @Benna
+    priority medium
 
-  Phase 3 — Mise en production · 0/1 terminés
-  ✖ Déployer le tableau de bord sur le VPS                                       @Benna @Amessas
-    En attente de l'accès au VPS
-  – Ancienne maquette Figma                                                               @build
+  Phase 3 — Production · 0/1 done
+  ✖ Deploy the dashboard to the VPS                                              @Benna @Amessas
+    Waiting for VPS access
+  – Old Figma mockup                                                                      @build
 
   Agents
-  @Benna 2 tâche(s) · 2 active(s) · 0 terminée(s)
-  @Itri 2 tâche(s) · 2 active(s) · 0 terminée(s)
-  @build 4 tâche(s) · 1 active(s) · 2 terminée(s)
-  @Amessas 1 tâche(s) · 1 active(s) · 0 terminée(s)
+  @Benna 2 task(s) · 2 active
+  @Itri 2 task(s) · 2 active
+  @build 4 task(s) · 1 active · 2 done
+  @Amessas 1 task(s) · 1 active
 
-  [r] actualiser · [f] plein écran · [c] masquer les tâches terminées · Échap fermer
+  [r] refresh · [f] fullscreen · [c] hide done tasks · Esc close
 ```
 
-Barre latérale :
+Sidebar:
 
 ```text
 ──────────────────────────────────────────
- ◆ Plan de développement             33 %
- Refonte du portail client
- █████░░░░░░░░░░░ 33 %
- 2/6 terminés · 2 en cours · 1 bloqué(s)
+ ◆ Development plan                  33%
+ Client portal redesign
+ █████░░░░░░░░░░░ 33%
+ 2/6 done · 2 in progress · 1 blocked
 
- ◐ Créer le p...es, agents)  @build @Itri
- ◐ Ajouter la...ied de page         @Itri
- ✖ Déployer l... sur le VPS       @Benna…
+ ◐ Build the p...es, agents)  @build @Itri
+ ◐ Add the side...nd footer         @Itri
+ ✖ Deploy the d... the VPS       @Benna…
 
- /plan · r actualiser
+ /plan · r refresh
 ```
 
 ## Installation
 
-Le plugin est un plugin local OpenCode V2 (`2.7+`). Ajoutez son dossier dans `plugins` de `opencode.json(c)` :
+The plugin is a local OpenCode V2 plugin (`2.7+`). Add its folder to `plugins` in `opencode.json(c)`:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
-    "C:/chemin/vers/openrouter-plugin",
-    "C:/chemin/vers/plan-board-plugin"
+    "C:/path/to/openrouter-plugin",
+    "C:/path/to/plan-board-plugin"
   ]
 }
 ```
 
-La configuration est rechargée à chaud, sans redémarrage. Alternative : copiez ce dossier dans `.opencode/plugins/plan-board/` (ou `~/.config/opencode/plugins/plan-board/`) pour une découverte automatique.
+Configuration is hot-reloaded, without a restart. Alternative: copy this folder into `.opencode/plugins/plan-board/` (or `~/.config/opencode/plugins/plan-board/`) for automatic discovery.
 
-Aucune option n'est obligatoire. Le plan est stocké dans le stockage durable du plugin OpenCode, **par projet** (`plan/project/<projectID>`, ou `plan/dir/<dossier>` si le projet n'a pas d'identifiant). Deux worktrees d'un même projet partagent donc le même plan.
+No option is required. The plan is stored in OpenCode's durable plugin storage, **per project** (`plan/project/<projectID>`, or `plan/dir/<folder>` if the project has no identifier). Two worktrees of the same project therefore share the same plan.
 
-## Utilisation
+## Usage
 
-### Commandes TUI
+### TUI commands
 
-- **`/plan`** (alias `/devplan`, `/planboard`) : ouvre le panneau « Plan de développement » dans la session courante. Sur l'écran d'accueil, affiche le résumé dans une boîte de dialogue.
-- **Palette** : « Plan de développement : ouvrir » et « Plan de développement : actualiser ».
-- **Touches du panneau** :
-  - `r` actualiser,
-  - `f` plein écran,
-  - `c` masquer / afficher les tâches terminées et annulées,
-  - `Échap` fermer le panneau.
-- **Barre latérale** : titre du plan, barre de progression, compteurs et 3 tâches actives prioritaires (en cours, puis bloquées, puis à faire) avec leurs agents.
-- **Pied de page d'accueil** : `PLAN 2/6` (masqué s'il n'y a pas de plan).
+- **`/plan`** (aliases `/devplan`, `/planboard`): opens the "Development plan" panel in the current session. On the home screen, displays the summary in a dialog.
+- **Palette**: "Development plan: open" and "Development plan: refresh".
+- **Panel keys**:
+  - `r` refresh,
+  - `f` fullscreen,
+  - `c` hide / show done and cancelled tasks,
+  - `Esc` close the panel.
+- **Sidebar**: plan title, progress bar, counters and the 3 top-priority active tasks (in progress, then blocked, then to do) with their agents.
+- **Home footer**: `PLAN 2/6` (hidden when there is no plan).
 
-### Outils pour les agents
+### Tools for agents
 
-Les outils sont exposés sous le namespace `plan` (noms effectifs `plan_update` et `plan_get`, appelables aussi via Code Mode : `tools.plan.update` / `tools.plan.get`).
+The tools are exposed under the `plan` namespace (effective names `plan_update` and `plan_get`, also callable through Code Mode: `tools.plan.update` / `tools.plan.get`).
 
 #### `plan_update`
 
-Crée ou **remplace** le plan complet du projet. L'agent doit envoyer la liste complète des tâches à chaque appel (comme `todowrite`) ; une liste vide efface le plan.
+Creates or **replaces** the project's full plan. The agent must send the complete task list on every call (like `todowrite`); an empty list clears the plan.
 
 ```jsonc
 {
-  "title": "Refonte du portail client",
-  "summary": "Moderniser le portail en trois étapes.",
+  "title": "Client portal redesign",
+  "summary": "Modernize the portal in three steps.",
   "tasks": [
     {
       "id": "t1",
-      "title": "Initialiser le socle Next.js",
+      "title": "Set up the Next.js foundation",
       "status": "done",
       "agents": ["build"],
-      "phase": "Phase 1 — Socle",
-      "notes": "Typecheck et tests verts"
+      "phase": "Phase 1 — Foundation",
+      "notes": "Typecheck and tests green"
     },
     {
-      "title": "Créer le panneau OpenTUI",
+      "title": "Build the OpenTUI panel",
       "status": "in_progress",
       "agents": ["build", "Itri"],
       "phase": "Phase 2 — Interface",
       "priority": "high"
     },
     {
-      "title": "Déployer sur le VPS",
+      "title": "Deploy to the VPS",
       "status": "blocked",
       "agent": "Benna",
       "phase": "Phase 3 — Production",
-      "notes": "En attente de l'accès au VPS"
+      "notes": "Waiting for VPS access"
     }
   ]
 }
 ```
 
-Champs d'une tâche :
+Task fields:
 
-| Champ | Obligatoire | Description |
+| Field | Required | Description |
 | --- | --- | --- |
-| `title` | oui | Description courte de la tâche (`content` accepté comme alias). |
-| `status` | non | `todo` (défaut), `in_progress`, `blocked`, `done`, `cancelled`. Les alias français (`à faire`, `en cours`, `bloqué`, `terminé`, `annulé`) et anglais (`pending`, `completed`, …) sont normalisés. |
-| `agents` | non | Tableau d'agents responsables, par exemple `["build"]`, `["Benna", "Itri"]`. |
-| `agent` | non | Raccourci pour un seul agent. |
-| `phase` | non | Regroupement affiché comme section (ordre d'apparition conservé). |
-| `notes` | non | Détail, blocage ou prochaine étape (`description` accepté comme alias). |
-| `priority` | non | `low`, `medium`, `high` (affiché pour `medium` et `high`). |
-| `id` | non | Identifiant stable ; généré (`task-1`, …) si absent et rendu unique en cas de doublon (même face à un id déjà suffixé comme `x-2`). |
+| `title` | yes | Short task description (`content` accepted as an alias). |
+| `status` | no | `todo` (default), `in_progress`, `blocked`, `done`, `cancelled`. French aliases (`à faire`, `en cours`, `bloqué`, `terminé`, `annulé`) and English aliases (`pending`, `completed`, …) are normalized. |
+| `agents` | no | Array of responsible agents, for example `["build"]`, `["Benna", "Itri"]`. |
+| `agent` | no | Shorthand for a single agent. |
+| `phase` | no | Grouping displayed as a section (first-seen order preserved). |
+| `notes` | no | Detail, blocker or next step (`description` accepted as an alias). |
+| `priority` | no | `low`, `medium`, `high` (displayed for `medium` and `high`). |
+| `id` | no | Stable identifier; generated (`task-1`, …) when omitted and made unique on duplicates (even against an already suffixed id such as `x-2`). |
 
-Règles utiles :
+Useful rules:
 
-- Si aucune tâche ne précise d'agent, **l'agent appelant est utilisé automatiquement** (`context.agent`, par exemple `build` ou `general`). Un plan a donc toujours au moins un agent lisible.
-- `title` et `summary` sont conservés du plan précédent s'ils ne sont pas fournis ; `summary: ""` efface le résumé.
-- Le plan est enregistré immédiatement et poussé à la TUI ; `plan_update` renvoie un résumé (progression, statuts, agents) suivi du plan en Markdown.
-- En cas d'erreur de validation (titre manquant, `tasks` non tableau…), le plan existant n'est pas modifié.
+- If no task specifies an agent, **the calling agent is used automatically** (`context.agent`, for example `build` or `general`). A plan therefore always has at least one readable agent.
+- `title` and `summary` are kept from the previous plan if not provided; `summary: ""` clears the summary.
+- The plan is saved immediately and pushed to the TUI; `plan_update` returns a summary (progress, statuses, agents) followed by the plan in Markdown.
+- On a validation error (missing title, `tasks` not an array…), the existing plan is not modified.
 
 #### `plan_get`
 
-Relit le plan courant du projet (Markdown + métadonnées : plan, statistiques, agents, projet). À utiliser avant `plan_update` pour ne pas perdre de tâches existantes.
+Reads the project's current plan (Markdown + metadata: plan, statistics, agents, project). Use it before `plan_update` so you don't lose existing tasks.
 
-### Comportement attendu de l'agent
+### Expected agent behavior
 
-Le plugin invite les agents à utiliser `plan_update` proactivement pour toute tâche de développement en plusieurs étapes, et à mettre à jour les statuts au fur et à mesure (`in_progress` au démarrage, `done` uniquement après vérification réelle, `blocked` avec une note si un blocage apparaît). Exemple de demande :
+The plugin invites agents to use `plan_update` proactively for any multi-step development task, and to update statuses as work progresses (`in_progress` when starting, `done` only after actual verification, `blocked` with a note if a blocker appears). Example request:
 
 ```text
-Crée le plan de développement de la refonte du panier avec les étapes, leur statut et les agents responsables.
-Passe la tâche « API panier » en cours, avec build et Benna.
-Marque la tâche « Tests panier » comme terminée.
+Create the development plan for the shopping cart redesign with the steps, their status and the responsible agents.
+Move the "Cart API" task to in progress, with build and Benna.
+Mark the "Cart tests" task as done.
 ```
 
-## Statuts et calculs
+## Statuses and calculations
 
-| Statut | Libellé | Marqueur | Couleur |
+| Status | Label | Marker | Color |
 | --- | --- | --- | --- |
-| `todo` | À faire | `○` | texte atténué |
-| `in_progress` | En cours | `◐` | info (bleu) |
-| `blocked` | Bloqué | `✖` | erreur (rouge) |
-| `done` | Terminé | `✓` | succès (vert) |
-| `cancelled` | Annulé | `–` | très atténué |
+| `todo` | To do | `○` | muted text |
+| `in_progress` | In progress | `◐` | info (blue) |
+| `blocked` | Blocked | `✖` | error (red) |
+| `done` | Done | `✓` | success (green) |
+| `cancelled` | Cancelled | `–` | very muted |
 
-- **Progression** = `done / (total - cancelled)` : les tâches annulées ne comptent ni au numérateur ni au dénominateur.
-- **Actives** = `todo + in_progress + blocked`.
-- **Agents** : chaque tâche compte pour chaque agent qui y figure (dédupliqué par tâche, insensible à la casse). Le panneau affiche pour chaque agent le nombre de tâches, d'actives, de terminées et d'annulées (`total = actives + terminées + annulées`) ; le tri met les agents les plus actifs en premier.
-- **Phases** : groupement par champ `phase`, dans l'ordre où les phases et les tâches apparaissent.
+- **Progress** = `done / (total - cancelled)`: cancelled tasks count neither in the numerator nor in the denominator.
+- **Active** = `todo + in_progress + blocked`.
+- **Agents**: each task counts for each agent listed on it (deduplicated per task, case-insensitive). For each agent, the panel shows the number of tasks, active, done and cancelled (`total = active + done + cancelled`); sorting puts the most active agents first.
+- **Phases**: grouped by the `phase` field, in the order the phases and tasks appear.
 
 ## RPC
 
-Le plugin expose le RPC `dev-plan` :
+The plugin exposes the `dev-plan` RPC:
 
-- `snapshot` : entrée `{}`, sortie `{ "snapshot": { ... } }` (plan, stats, agents, projet, `hasPlan`) ;
-- événement `updated` : `{ "snapshot": { ... } }` émis à chaque mise à jour du plan.
+- `snapshot`: input `{}`, output `{ "snapshot": { ... } }` (plan, stats, agents, project, `hasPlan`);
+- `updated` event: `{ "snapshot": { ... } }` emitted on every plan update.
 
 ```ts
 import { DevPlanRpc } from "./src/rpc.ts"
 
 const rpc = client.rpc(DevPlanRpc)
-const { snapshot } = await rpc.snapshot({}, { location: { directory: "/chemin/projet" } })
+const { snapshot } = await rpc.snapshot({}, { location: { directory: "/path/to/project" } })
 const stop = rpc.events.on("updated", (event) => console.log(event.data.snapshot))
 ```
 
-En HTTP : `POST /api/rpc/dev-plan/snapshot` avec `{ "input": {} }` et l'en-tête de localisation habituel (`x-opencode-directory`). L'événement est diffusé sous `rpc.dev-plan.updated`.
+Over HTTP: `POST /api/rpc/dev-plan/snapshot` with `{ "input": {} }` and the usual location header (`x-opencode-directory`). The event is broadcast under `rpc.dev-plan.updated`.
 
-La TUI filtre les événements par localisation (workspace ou dossier) pour n'appliquer que les mises à jour du projet courant.
+The TUI filters events by location (workspace or folder) so it only applies updates for the current project.
 
-## Limites et précisions
+## Limits and details
 
-- **Un plan par projet** : `plan_update` remplace le plan du projet courant ; il n'y a pas d'historique des versions précédentes.
-- **Pas de synchronisation avec `todowrite`** : le plan board est indépendant de la liste `todowrite` native d'OpenCode. Un agent qui n'appelle que `todowrite` ne remplit pas ce panneau ; le plan board reste vide jusqu'au premier `plan_update`.
-- **Agents** : les noms d'agents sont libres (agents OpenCode comme `build`, `plan`, `general`, ou noms métier comme `Benna`, `Itri`, `Tafat`, `Amessas`). Aucune validation d'existence n'est faite.
-- **Taille** : jusqu'à 300 tâches et 12 agents par tâche ; titres 500 caractères, notes 2000.
-- **Stockage** : stockage durable du plugin OpenCode (survit aux redémarrages et aux rechargements de plugin). En cas d'échec d'écriture, le plan reste actif en mémoire et l'outil le signale.
-- **Multi-projets** : chaque projet a son propre plan ; ouvrez `/plan` dans une session du projet concerné.
+- **One plan per project**: `plan_update` replaces the current project's plan; there is no history of previous versions.
+- **No synchronization with `todowrite`**: the plan board is independent from OpenCode's native `todowrite` list. An agent that only calls `todowrite` does not populate this panel; the plan board stays empty until the first `plan_update`.
+- **Agents**: agent names are free-form (OpenCode agents such as `build`, `plan`, `general`, or custom names such as `Benna`, `Itri`, `Tafat`, `Amessas`). No existence validation is performed.
+- **Size**: up to 300 tasks and 12 agents per task; titles 500 characters, notes 2000.
+- **Storage**: OpenCode durable plugin storage (survives restarts and plugin reloads). If a write fails, the plan remains active in memory and the tool reports it.
+- **Multi-project**: each project has its own plan; open `/plan` in a session for the relevant project.
 
-## Développement
+## Development
 
 ```sh
 npm install
@@ -223,22 +223,22 @@ bun --preload @opentui/solid/preload test/ui-preview.tsx sidebar 42 22
 bun --preload @opentui/solid/preload test/ui-preview.tsx empty 72 18
 ```
 
-Structure :
+Structure:
 
 ```text
 src/
-  index.ts       Plugin serveur : stockage par projet, outils plan.update / plan.get, RPC
-  tui.tsx        Plugin TUI : commandes, keymaps, slots, état réactif, filtrage par localisation
-  views.tsx      Composants OpenTUI (panneau, barre latérale, pied de page)
-  plan.ts        Normalisation, statistiques, agents, phases, parsing du stockage
-  format.ts      Formatage français, barre de progression, rapports Markdown
-  rpc.ts         Contrat RPC partagé (dev-plan)
-  types.ts       Types du plan et du snapshot
+  index.ts       Server plugin: per-project storage, plan.update / plan.get tools, RPC
+  tui.tsx        TUI plugin: commands, keymaps, slots, reactive state, location filtering
+  views.tsx      OpenTUI components (panel, sidebar, footer)
+  plan.ts        Normalization, statistics, agents, phases, storage parsing
+  format.ts      English formatting, progress bar, Markdown reports
+  rpc.ts         Shared RPC contract (dev-plan)
+  types.ts       Plan and snapshot types
 test/
   plan.test.ts, format.test.ts, tui.test.tsx
-  ui-preview.tsx  Harnais de rendu OpenTUI
+  ui-preview.tsx  OpenTUI rendering harness
 ```
 
-## Licence
+## License
 
 MIT

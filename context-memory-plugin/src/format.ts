@@ -14,9 +14,9 @@ import type { ModelSortMode } from "./types.ts"
 export const SORT_MODES: readonly ModelSortMode[] = ["steps", "tokens", "cost"]
 
 export const SORT_LABELS: Record<ModelSortMode, string> = {
-  steps: "étapes",
+  steps: "steps",
   tokens: "tokens",
-  cost: "coût",
+  cost: "cost",
 }
 
 export function nextSortMode(mode: ModelSortMode): ModelSortMode {
@@ -26,19 +26,19 @@ export function nextSortMode(mode: ModelSortMode): ModelSortMode {
 
 export const BUCKET_LABELS: Record<SessionContextUsageBucketID, string> = {
   codemode: "Code Mode",
-  files: "Fichiers lus",
+  files: "Read files",
   shell: "Shell",
-  agents: "Instructions agents",
-  agents_global: "AGENTS.md global",
-  agents_local: "AGENTS.md projet",
-  media: "Médias",
+  agents: "Agent instructions",
+  agents_global: "Global AGENTS.md",
+  agents_local: "Project AGENTS.md",
+  media: "Media",
   compaction: "Compaction",
   notices: "Notices",
   skills: "Skills",
   mcp: "MCP",
-  cm_catalog: "Catalogue d'outils",
-  baseline: "Prompt de base",
-  reasoning: "Raisonnement",
+  cm_catalog: "Tool catalog",
+  baseline: "Base prompt",
+  reasoning: "Reasoning",
   chat: "Conversation",
 }
 
@@ -78,22 +78,22 @@ export function formatTokens(value: number): string {
     return `${trimDecimal(m >= 100 ? m.toFixed(0) : m.toFixed(1))}M`
   }
   const b = value / 1_000_000_000
-  return `${trimDecimal(b >= 100 ? b.toFixed(0) : b.toFixed(1))}Md`
+  return `${trimDecimal(b >= 100 ? b.toFixed(0) : b.toFixed(1))}B`
 }
 
 function trimDecimal(text: string): string {
   const trimmed = text.includes(".") ? text.replace(/\.?0+$/, "") : text
   const normalized = trimmed === "" ? "0" : trimmed
-  return normalized.replace(".", ",")
+  return normalized
 }
 
 export function formatPercent(ratio: number, digits = 0): string {
-  if (!Number.isFinite(ratio)) return "0 %"
+  if (!Number.isFinite(ratio)) return "0%"
   const clamped = Math.max(0, Math.min(1, ratio))
-  if (clamped > 0 && clamped < 0.01) return "<1 %"
+  if (clamped > 0 && clamped < 0.01) return "<1%"
   const value = clamped * 100
-  const text = digits > 0 ? value.toFixed(digits).replace(".", ",") : `${Math.round(value)}`
-  return `${text} %`
+  const text = digits > 0 ? value.toFixed(digits) : `${Math.round(value)}`
+  return `${text}%`
 }
 
 export function progressBar(ratio: number, width = 24): string {
@@ -104,21 +104,21 @@ export function progressBar(ratio: number, width = 24): string {
 }
 
 export function formatCost(usd: number): string {
-  if (!Number.isFinite(usd) || usd === 0) return "0 $"
-  if (Math.abs(usd) < 0.01) return `${usd.toFixed(4).replace(".", ",")} $`
-  return `${usd.toFixed(2).replace(".", ",")} $`
+  if (!Number.isFinite(usd) || usd === 0) return "$0"
+  if (Math.abs(usd) < 0.01) return `$${usd.toFixed(4)}`
+  return `$${usd.toFixed(2)}`
 }
 
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 o"
-  if (bytes < 1024) return `${Math.round(bytes)} o`
-  if (bytes < 1024 * 1024) return `${trimDecimal((bytes / 1024).toFixed(1))} Ko`
-  return `${trimDecimal((bytes / (1024 * 1024)).toFixed(1))} Mo`
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B"
+  if (bytes < 1024) return `${Math.round(bytes)} B`
+  if (bytes < 1024 * 1024) return `${trimDecimal((bytes / 1024).toFixed(1))} KB`
+  return `${trimDecimal((bytes / (1024 * 1024)).toFixed(1))} MB`
 }
 
 export function formatDateTime(timestamp: number): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return "—"
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -129,12 +129,12 @@ export function formatDateTime(timestamp: number): string {
 }
 
 export function formatRelativeTime(timestamp: number | null | undefined, now = Date.now()): string {
-  if (!timestamp || !Number.isFinite(timestamp)) return "jamais"
+  if (!timestamp || !Number.isFinite(timestamp)) return "never"
   const delta = Math.max(0, now - timestamp)
-  if (delta < 5_000) return "à l'instant"
-  if (delta < 60_000) return `il y a ${Math.floor(delta / 1000)} s`
-  if (delta < 3_600_000) return `il y a ${Math.floor(delta / 60_000)} min`
-  if (delta < 86_400_000) return `il y a ${Math.floor(delta / 3_600_000)} h`
+  if (delta < 5_000) return "just now"
+  if (delta < 60_000) return `${Math.floor(delta / 1000)}s ago`
+  if (delta < 3_600_000) return `${Math.floor(delta / 60_000)}m ago`
+  if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)}h ago`
   return formatDateTime(timestamp)
 }
 
@@ -172,13 +172,13 @@ export function compactionRatio(usage: SessionContextUsageInfo): number {
 export function sortedBuckets(usage: SessionContextUsageInfo): SessionContextUsageBucket[] {
   return [...(usage.buckets ?? [])]
     .filter((bucket) => bucket.tokens > 0 || bucket.count > 0)
-    .sort((a, b) => b.tokens - a.tokens || bucketLabel(a.id).localeCompare(bucketLabel(b.id), "fr"))
+    .sort((a, b) => b.tokens - a.tokens || bucketLabel(a.id).localeCompare(bucketLabel(b.id), "en"))
 }
 
 export function memoryBuckets(usage: SessionContextUsageInfo): SessionContextUsageBucket[] {
   return [...(usage.buckets ?? [])]
     .filter((bucket) => isMemoryBucket(bucket.id) && (bucket.tokens > 0 || bucket.count > 0))
-    .sort((a, b) => b.tokens - a.tokens || bucketLabel(a.id).localeCompare(bucketLabel(b.id), "fr"))
+    .sort((a, b) => b.tokens - a.tokens || bucketLabel(a.id).localeCompare(bucketLabel(b.id), "en"))
 }
 
 export function promptSystemTokens(usage: SessionContextUsageInfo): number {
@@ -215,13 +215,13 @@ export interface PromptPartGroup {
 export function promptPartGroups(usage: SessionContextUsageInfo): PromptPartGroup[] {
   const groups: PromptPartGroup[] = [
     {
-      label: "Prompt système",
+      label: "System prompt",
       tokens: promptSystemTokens(usage),
       count: usage.prompt?.system?.length ?? 0,
       parts: [...(usage.prompt?.system ?? [])].sort((a, b) => b.tokens - a.tokens),
     },
     {
-      label: "Outils",
+      label: "Tools",
       tokens: promptToolsTokens(usage),
       count: usage.prompt?.tools?.length ?? 0,
       parts: [...(usage.prompt?.tools ?? [])].sort((a, b) => b.tokens - a.tokens),
@@ -311,12 +311,12 @@ export function modelShare(entry: SessionStatsModelUsage, models: SessionStatsMo
 export function modelCountersLine(entry: SessionStatsModelUsage): string {
   const tokens = entry.tokens
   const parts = [
-    `${entry.steps} étape(s)`,
+    `${entry.steps} step(s)`,
     `${formatTokens(totalTokens(tokens))} tokens`,
-    `entrée ${formatTokens(tokens.input)}`,
-    `sortie ${formatTokens(tokens.output)}`,
+    `input ${formatTokens(tokens.input)}`,
+    `output ${formatTokens(tokens.output)}`,
   ]
-  if (tokens.reasoning > 0) parts.push(`raisonnement ${formatTokens(tokens.reasoning)}`)
+  if (tokens.reasoning > 0) parts.push(`reasoning ${formatTokens(tokens.reasoning)}`)
   if (cacheTokens(tokens) > 0) parts.push(`cache ${formatTokens(cacheTokens(tokens))}`)
   parts.push(formatCost(entry.cost))
   return parts.join(" · ")
@@ -334,7 +334,7 @@ export function instructionPreview(entry: InstructionEntryInfo, max = 60): strin
   } catch {
     value = ""
   }
-  if (!value) return "(vide)"
+  if (!value) return "(empty)"
   return truncate(value, max)
 }
 
@@ -346,49 +346,49 @@ export function buildContextSummaryText(
   const limit = contextLimit(usage)
   const ratio = contextRatio(usage)
   const memory = memoryTokens(usage)
-  const model = usage.window?.model ? modelRefFullLabel(usage.window.model) : "modèle inconnu"
-  const lines: string[] = ["## Contexte & mémoire"]
+  const model = usage.window?.model ? modelRefFullLabel(usage.window.model) : "unknown model"
+  const lines: string[] = ["## Context & memory"]
 
   lines.push(
     "",
-    `- Contexte : **${formatTokens(used)} / ${formatTokens(limit)} (${formatPercent(ratio)})** · modèle \`${model}\``,
+    `- Context: **${formatTokens(used)} / ${formatTokens(limit)} (${formatPercent(ratio)})** · model \`${model}\``,
   )
   if (usage.window?.compactionTrigger) {
     lines.push(
-      `- Compaction automatique à ${formatTokens(usage.window.compactionTrigger)} (${formatPercent(
+      `- Auto-compaction at ${formatTokens(usage.window.compactionTrigger)} (${formatPercent(
         compactionRatio(usage),
-      )} du contexte actuel)${usage.compacted ? ` · session compactée ${usage.compactionCount}×` : ""}`,
+      )} of current context)${usage.compacted ? ` · session compacted ${usage.compactionCount}×` : ""}`,
     )
   }
   lines.push(
-    `- Mémoire & instructions : **${formatTokens(memory)} (${formatPercent(memoryRatio(usage))})** · ${instructions.length} entrée(s) d'instructions persistantes`,
+    `- Memory & instructions: **${formatTokens(memory)} (${formatPercent(memoryRatio(usage))})** · ${instructions.length} persistent instruction entry(ies)`,
   )
   lines.push(
-    `- Cache : dernier ${formatTokens(usage.cache?.last?.cacheRead ?? 0)} lu, ${formatTokens(
+    `- Cache: last ${formatTokens(usage.cache?.last?.cacheRead ?? 0)} read, ${formatTokens(
       usage.cache?.last?.input ?? 0,
-    )} entrée · session ${formatTokens(usage.cache?.session?.cacheRead ?? 0)} lus, ${formatTokens(
+    )} input · session ${formatTokens(usage.cache?.session?.cacheRead ?? 0)} read, ${formatTokens(
       usage.cache?.session?.input ?? 0,
-    )} entrée · ${usage.cache?.misses ?? 0} échec(s)`,
+    )} input · ${usage.cache?.misses ?? 0} miss(es)`,
   )
 
   const buckets = sortedBuckets(usage)
   if (buckets.length > 0) {
-    lines.push("", "### Répartition du contexte")
+    lines.push("", "### Context breakdown")
     for (const bucket of buckets) {
       lines.push(
         `- ${bucketLabel(bucket.id)} — ${formatTokens(bucket.tokens)} (${formatPercent(
           used > 0 ? bucket.tokens / used : 0,
-        )})${bucket.count > 1 ? ` · ${bucket.count} éléments` : ""}`,
+        )})${bucket.count > 1 ? ` · ${bucket.count} item(s)` : ""}`,
       )
     }
   }
 
   if (instructions.length > 0) {
-    lines.push("", "### Instructions persistantes")
+    lines.push("", "### Persistent instructions")
     for (const entry of instructions.slice(0, 8)) {
       lines.push(`- \`${entry.key}\` — ${instructionPreview(entry)}`)
     }
-    if (instructions.length > 8) lines.push(`- … ${instructions.length - 8} autre(s) entrée(s)`)
+    if (instructions.length > 8) lines.push(`- … ${instructions.length - 8} more entry(ies)`)
   }
 
   return lines.join("\n")
@@ -400,25 +400,25 @@ export function buildModelCountersText(
   limit = 12,
 ): string {
   const models = sortedModels(stats, mode)
-  const lines: string[] = [`## Compteurs par modèle (tri : ${SORT_LABELS[mode]})`]
+  const lines: string[] = [`## Per-model counters (sort: ${SORT_LABELS[mode]})`]
   if (!stats) {
-    lines.push("", "Compteurs indisponibles.")
+    lines.push("", "Counters unavailable.")
     return lines.join("\n")
   }
   lines.push(
     "",
-    `**${stats.sessions} session(s)** · ${stats.steps} étapes · ${stats.prompts} prompts · ${formatTokens(
+    `**${stats.sessions} session(s)** · ${stats.steps} steps · ${stats.prompts} prompts · ${formatTokens(
       totalTokens(stats.tokens),
     )} tokens · ${formatCost(stats.cost)}`,
   )
   if (models.length === 0) {
-    lines.push("", "Aucun modèle utilisé pour l'instant.")
+    lines.push("", "No model used yet.")
     return lines.join("\n")
   }
   lines.push("")
   for (const entry of models.slice(0, Math.max(1, limit))) {
     lines.push(`- \`${modelRefFullLabel(entry.model)}\` — ${modelCountersLine(entry)}`)
   }
-  if (models.length > limit) lines.push(`- … ${models.length - limit} autre(s) modèle(s)`)
+  if (models.length > limit) lines.push(`- … ${models.length - limit} more model(s)`)
   return lines.join("\n")
 }

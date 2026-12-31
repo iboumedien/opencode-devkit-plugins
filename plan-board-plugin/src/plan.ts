@@ -11,7 +11,7 @@ import {
   type ProjectRef,
 } from "./types.ts"
 
-export const DEFAULT_PLAN_TITLE = "Plan de développement"
+export const DEFAULT_PLAN_TITLE = "Development plan"
 const MAX_TASKS = 300
 const MAX_AGENTS_PER_TASK = 12
 
@@ -41,6 +41,7 @@ export function normalizeStatus(value: unknown, fallback: PlanStatus = "todo"): 
   if (PLAN_STATUSES.includes(key as PlanStatus)) return key as PlanStatus
   switch (key) {
     case "pending":
+    case "to_do":
     case "a_faire":
     case "afaire":
     case "planned":
@@ -193,15 +194,15 @@ export interface NormalizePlanOptions {
 /** Normalise the payload of a plan_update call (replace semantics, like todowrite). */
 export function normalizePlanInput(input: unknown, options: NormalizePlanOptions = {}): NormalizePlanResult {
   const record = asRecord(input)
-  if (!record) return { ok: false, error: "L'entrée doit être un objet.", errors: ["Entrée invalide."] }
+  if (!record) return { ok: false, error: "Input must be an object.", errors: ["Invalid input."] }
   if (!Array.isArray(record.tasks)) {
-    return { ok: false, error: "Le champ `tasks` doit être un tableau.", errors: ["`tasks` doit être un tableau."] }
+    return { ok: false, error: "The `tasks` field must be an array.", errors: ["`tasks` must be an array."] }
   }
   if (record.tasks.length > MAX_TASKS) {
     return {
       ok: false,
-      error: `Trop de tâches (${record.tasks.length}, maximum ${MAX_TASKS}).`,
-      errors: [`Maximum ${MAX_TASKS} tâches.`],
+      error: `Too many tasks (${record.tasks.length}, maximum ${MAX_TASKS}).`,
+      errors: [`Maximum ${MAX_TASKS} tasks.`],
     }
   }
 
@@ -212,7 +213,7 @@ export function normalizePlanInput(input: unknown, options: NormalizePlanOptions
     const raw = record.tasks[index]
     const task = normalizeTask(raw, index, { defaultAgent: options.defaultAgent })
     if (!task) {
-      errors.push(`Tâche ${index + 1} : titre manquant (champ \`title\` obligatoire).`)
+      errors.push(`Task ${index + 1}: missing title (\`title\` field is required).`)
       continue
     }
     task.id = claimUniqueId(task.id, usedIds)

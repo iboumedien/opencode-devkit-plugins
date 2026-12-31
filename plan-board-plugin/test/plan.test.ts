@@ -58,17 +58,17 @@ describe("plan normalisation", () => {
 
   test("normalizeTask accepts content as title alias and fills defaults", () => {
     const normalized = normalizeTask(
-      { content: "Écrire les tests", status: "en cours", agent: "Benna", description: "Couvrir les cas limites", phase: "Qualité", priority: "haute" },
+      { content: "Write the tests", status: "en cours", agent: "Benna", description: "Cover edge cases", phase: "Quality", priority: "haute" },
       0,
       { defaultAgent: "build" },
     )
     expect(normalized).toEqual({
       id: "task-1",
-      title: "Écrire les tests",
+      title: "Write the tests",
       status: "in_progress",
       agents: ["Benna"],
-      notes: "Couvrir les cas limites",
-      phase: "Qualité",
+      notes: "Cover edge cases",
+      phase: "Quality",
       priority: "high",
     })
     expect(normalizeTask({ title: "   " }, 1)).toBeUndefined()
@@ -78,36 +78,36 @@ describe("plan normalisation", () => {
   test("normalizePlanInput preserves identity on replace and validates tasks", () => {
     const existing: DevelopmentPlan = {
       version: 1,
-      title: "Plan existant",
-      summary: "Résumé existant",
-      tasks: [task({ title: "Ancienne tâche", status: "done" })],
+      title: "Existing plan",
+      summary: "Existing summary",
+      tasks: [task({ title: "Old task", status: "done" })],
       createdAt: 1000,
       updatedAt: 2000,
     }
     const project: ProjectRef = { id: "proj_1", name: "demo", directory: "C:/demo" }
 
     const replaced = normalizePlanInput(
-      { tasks: [{ title: "Nouvelle tâche" }, { title: "Seconde", agents: ["build", "Itri"], status: "in_progress" }] },
+      { tasks: [{ title: "New task" }, { title: "Second", agents: ["build", "Itri"], status: "in_progress" }] },
       { defaultAgent: "build", existing, project, now: 5000 },
     )
     expect(replaced.ok).toBe(true)
     if (!replaced.ok) return
-    expect(replaced.plan.title).toBe("Plan existant")
-    expect(replaced.plan.summary).toBe("Résumé existant")
+    expect(replaced.plan.title).toBe("Existing plan")
+    expect(replaced.plan.summary).toBe("Existing summary")
     expect(replaced.plan.createdAt).toBe(1000)
     expect(replaced.plan.updatedAt).toBe(5000)
-    expect(replaced.plan.tasks[0]).toMatchObject({ id: "task-1", title: "Nouvelle tâche", status: "todo", agents: ["build"] })
-    expect(replaced.plan.tasks[1]).toMatchObject({ title: "Seconde", status: "in_progress", agents: ["build", "Itri"] })
+    expect(replaced.plan.tasks[0]).toMatchObject({ id: "task-1", title: "New task", status: "todo", agents: ["build"] })
+    expect(replaced.plan.tasks[1]).toMatchObject({ title: "Second", status: "in_progress", agents: ["build", "Itri"] })
     expect(replaced.plan.projectID).toBe("proj_1")
     expect(replaced.plan.projectDirectory).toBe("C:/demo")
 
     const emptySummary = normalizePlanInput(
-      { title: "Nouveau titre", summary: "", tasks: [{ title: "A", agents: ["Benna"] }] },
+      { title: "New title", summary: "", tasks: [{ title: "A", agents: ["Benna"] }] },
       { existing, now: 6000 },
     )
     expect(emptySummary.ok).toBe(true)
     if (emptySummary.ok) {
-      expect(emptySummary.plan.title).toBe("Nouveau titre")
+      expect(emptySummary.plan.title).toBe("New title")
       expect(emptySummary.plan.summary).toBeUndefined()
     }
 
@@ -115,7 +115,7 @@ describe("plan normalisation", () => {
     expect(invalid.ok).toBe(false)
     if (!invalid.ok) {
       expect(invalid.errors).toHaveLength(1)
-      expect(invalid.error).toContain("Tâche 2")
+      expect(invalid.error).toContain("Task 2")
     }
 
     expect(normalizePlanInput({ tasks: "nope" }, {}).ok).toBe(false)
@@ -124,7 +124,7 @@ describe("plan normalisation", () => {
 
   test("normalizePlanInput deduplicates task ids and defaults title", () => {
     const result = normalizePlanInput(
-      { tasks: [{ id: "x", title: "Un" }, { id: "x", title: "Deux" }, { id: "x", title: "Trois" }] },
+      { tasks: [{ id: "x", title: "One" }, { id: "x", title: "Two" }, { id: "x", title: "Three" }] },
       { now: 100 },
     )
     expect(result.ok).toBe(true)
@@ -138,10 +138,10 @@ describe("plan normalisation", () => {
     const result = normalizePlanInput(
       {
         tasks: [
-          { id: "x", title: "Un" },
-          { id: "x", title: "Deux" },
-          { id: "x-2", title: "Trois" },
-          { id: "x", title: "Quatre" },
+          { id: "x", title: "One" },
+          { id: "x", title: "Two" },
+          { id: "x-2", title: "Three" },
+          { id: "x", title: "Four" },
         ],
       },
       { now: 100 },
@@ -151,11 +151,11 @@ describe("plan normalisation", () => {
     expect(result.plan.tasks.map((t) => t.id)).toEqual(["x", "x-2", "x-2-2", "x-3"])
 
     const parsed = parseStoredPlan({
-      title: "Stocké",
+      title: "Stored",
       tasks: [
-        { id: "a", title: "Un" },
-        { id: "a", title: "Deux" },
-        { id: "a-2", title: "Trois" },
+        { id: "a", title: "One" },
+        { id: "a", title: "Two" },
+        { id: "a-2", title: "Three" },
       ],
     })
     expect(parsed?.tasks.map((t) => t.id)).toEqual(["a", "a-2", "a-2-2"])
@@ -196,12 +196,12 @@ describe("plan normalisation", () => {
 
 describe("plan statistics", () => {
   const tasks: PlanTask[] = [
-    task({ title: "Fini 1", status: "done", agents: ["build", "Itri"], phase: "Phase 1" }),
-    task({ title: "En cours", status: "in_progress", agents: ["build"], phase: "Phase 1", priority: "high" }),
-    task({ title: "Bloquée", status: "blocked", agents: ["Benna"], phase: "Phase 2" }),
-    task({ title: "À faire", status: "todo", agents: ["build", "Benna"], phase: "Phase 2" }),
-    task({ title: "Annulée", status: "cancelled", agents: ["Tafat"], phase: "Phase 2" }),
-    task({ title: "Fini 2", status: "done", agents: ["Itri"], phase: "Phase 2" }),
+    task({ title: "Done 1", status: "done", agents: ["build", "Itri"], phase: "Phase 1" }),
+    task({ title: "In progress", status: "in_progress", agents: ["build"], phase: "Phase 1", priority: "high" }),
+    task({ title: "Blocked", status: "blocked", agents: ["Benna"], phase: "Phase 2" }),
+    task({ title: "To do", status: "todo", agents: ["build", "Benna"], phase: "Phase 2" }),
+    task({ title: "Cancelled", status: "cancelled", agents: ["Tafat"], phase: "Phase 2" }),
+    task({ title: "Done 2", status: "done", agents: ["Itri"], phase: "Phase 2" }),
   ]
 
   test("computeStats excludes cancelled tasks from the progress denominator", () => {
@@ -234,22 +234,22 @@ describe("plan statistics", () => {
   test("groupByPhase preserves first-seen phase order", () => {
     const groups = groupByPhase(tasks)
     expect(groups.map((g) => g.phase)).toEqual(["Phase 1", "Phase 2"])
-    expect(groups[0].tasks.map((t) => t.title)).toEqual(["Fini 1", "En cours"])
+    expect(groups[0].tasks.map((t) => t.title)).toEqual(["Done 1", "In progress"])
     expect(groups[0].stats.done).toBe(1)
     expect(groups[1].tasks).toHaveLength(4)
   })
 
   test("activeTasks prioritises in_progress, blocked then todo, in original order", () => {
-    expect(activeTasks(tasks, 2).map((t) => t.title)).toEqual(["En cours", "Bloquée"])
-    expect(activeTasks(tasks, 5).map((t) => t.title)).toEqual(["En cours", "Bloquée", "À faire"])
-    expect(activeTasks([task({ title: "Fini", status: "done" })])).toEqual([])
+    expect(activeTasks(tasks, 2).map((t) => t.title)).toEqual(["In progress", "Blocked"])
+    expect(activeTasks(tasks, 5).map((t) => t.title)).toEqual(["In progress", "Blocked", "To do"])
+    expect(activeTasks([task({ title: "Done", status: "done" })])).toEqual([])
   })
 
   test("snapshotFromPlan returns stats, agents and an empty snapshot when there is no plan", () => {
     const project: ProjectRef = { id: "p", name: "demo", directory: "C:/demo" }
     const plan: DevelopmentPlan = {
       version: 1,
-      title: "Mon plan",
+      title: "My plan",
       tasks,
       createdAt: 1,
       updatedAt: 2,
@@ -266,19 +266,19 @@ describe("plan statistics", () => {
   test("parseStoredPlan validates stored JSON and drops invalid tasks", () => {
     const stored = {
       version: 1,
-      title: "Stocké",
-      summary: "Résumé",
-      tasks: [{ title: "Tâche A", status: "done", agents: ["build"], notes: "ok" }, { title: "" }, null],
+      title: "Stored",
+      summary: "Summary",
+      tasks: [{ title: "Task A", status: "done", agents: ["build"], notes: "ok" }, { title: "" }, null],
       createdAt: 10,
       updatedAt: 20,
       updatedBy: "build",
       projectID: "p",
     }
     const parsed = parseStoredPlan(stored)
-    expect(parsed).toMatchObject({ title: "Stocké", summary: "Résumé", createdAt: 10, updatedAt: 20, updatedBy: "build", projectID: "p" })
+    expect(parsed).toMatchObject({ title: "Stored", summary: "Summary", createdAt: 10, updatedAt: 20, updatedBy: "build", projectID: "p" })
     expect(parsed?.tasks).toHaveLength(1)
-    expect(parsed?.tasks[0]).toMatchObject({ title: "Tâche A", status: "done", agents: ["build"], notes: "ok" })
-    expect(parseStoredPlan({ title: "Vide", tasks: [] })).toBeUndefined()
+    expect(parsed?.tasks[0]).toMatchObject({ title: "Task A", status: "done", agents: ["build"], notes: "ok" })
+    expect(parseStoredPlan({ title: "Empty", tasks: [] })).toBeUndefined()
     expect(parseStoredPlan("garbage")).toBeUndefined()
   })
 })

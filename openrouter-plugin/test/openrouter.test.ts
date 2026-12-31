@@ -180,7 +180,7 @@ describe("OpenRouter API client", () => {
     if (!analytics.ok) {
       expect(analytics.error.kind).toBe("forbidden")
       expect(analytics.error.status).toBe(403)
-      expect(analytics.error.message).toContain("clé de gestion")
+      expect(analytics.error.message).toContain("management key")
     }
 
     const credits = await fetchCredits("sk-test", {
@@ -190,7 +190,7 @@ describe("OpenRouter API client", () => {
     expect(credits.ok).toBe(false)
     if (!credits.ok) {
       expect(credits.error.kind).toBe("forbidden")
-      expect(credits.error.message).toContain("Solde du compte")
+      expect(credits.error.message).toContain("Account balance")
     }
 
     const unauthorized = await fetchKey("sk-bad", {
@@ -200,7 +200,7 @@ describe("OpenRouter API client", () => {
     expect(unauthorized.ok).toBe(false)
     if (!unauthorized.ok) {
       expect(unauthorized.error.kind).toBe("unauthorized")
-      expect(unauthorized.error.message).toContain("invalide")
+      expect(unauthorized.error.message).toContain("Invalid")
     }
 
     const limited = await fetchKey("sk-test", {
@@ -210,7 +210,7 @@ describe("OpenRouter API client", () => {
     expect(limited.ok).toBe(false)
     if (!limited.ok) {
       expect(limited.error.kind).toBe("rate_limited")
-      expect(limited.error.message).toContain("Limite de requêtes")
+      expect(limited.error.message).toContain("rate limit")
     }
 
     const invalid = await fetchCredits("sk-test", {
@@ -229,7 +229,7 @@ describe("OpenRouter API client", () => {
     expect(network.ok).toBe(false)
     if (!network.ok) {
       expect(network.error.kind).toBe("network")
-      expect(network.error.message).toContain("injoignable")
+      expect(network.error.message).toContain("unreachable")
     }
   })
 
@@ -243,7 +243,7 @@ describe("OpenRouter API client", () => {
     expect(result.ok).toBe(false)
     if (!result.ok) {
       expect(result.error.kind).toBe("timeout")
-      expect(result.error.message).toContain("délai dépassé")
+      expect(result.error.message).toContain("timeout")
     }
   })
 
@@ -336,7 +336,7 @@ describe("OpenRouter API client", () => {
     expect(invalid.ok).toBe(false)
     if (!invalid.ok) {
       expect(invalid.error.kind).toBe("invalid")
-      expect(invalid.error.message).toContain("promotions")
+      expect(invalid.error.message).toContain("promotion")
     }
 
     const forbidden = await fetchPromos({
@@ -344,7 +344,7 @@ describe("OpenRouter API client", () => {
       fetch: mockFetch(() => jsonResponse({ error: { message: "Forbidden" } }, 403)).fetch,
     })
     expect(forbidden.ok).toBe(false)
-    if (!forbidden.ok) expect(forbidden.error.message).toContain("promotions")
+    if (!forbidden.ok) expect(forbidden.error.message).toContain("promotion")
   })
 
   test("currentMonthRange matches UTC calendar months and strips milliseconds", () => {

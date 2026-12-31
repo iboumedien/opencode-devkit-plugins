@@ -188,7 +188,7 @@ describe("server plugin orchestrator wiring", () => {
         harness.hooks.prompt({
           sessionID: "ses_1",
           messageID: "msg_1",
-          prompt: { text: "Bonjour, peux-tu m'aider ?", files: [] },
+          prompt: { text: "Hello, can you help me?", files: [] },
         })
         const quickInput = { id: "acme/expensive", providerID: "openrouter", variant: "high" }
         await harness.hooks["experimental.model.resolve"]({
@@ -205,7 +205,7 @@ describe("server plugin orchestrator wiring", () => {
         harness.hooks.prompt({
           sessionID: "ses_1",
           messageID: "msg_2",
-          prompt: { text: "Corrige ce bug TypeScript dans la fonction de paiement", files: [] },
+          prompt: { text: "Fix this TypeScript bug in the payment function", files: [] },
         })
         const codeInput = { id: "acme/expensive", providerID: "openrouter" }
         await harness.hooks["experimental.model.resolve"]({
@@ -235,7 +235,7 @@ describe("server plugin orchestrator wiring", () => {
           toModelID: "vendor/output-cheap",
           modelName: "Output Cheap",
         })
-        expect(afterFollowUp.snapshot.orchestrator.lastDecision.reason).toContain("déjà sélectionné")
+        expect(afterFollowUp.snapshot.orchestrator.lastDecision.reason).toContain("already selected")
 
         // Auxiliary title request -> quick/title budget, no prompt consumed.
         const titleInput = { id: "acme/expensive", providerID: "openrouter" }
@@ -292,7 +292,7 @@ describe("server plugin orchestrator wiring", () => {
         const quickRoute = eco.snapshot.orchestrator.routes.find((route: any) => route.task === "quick")
         expect(quickRoute.modelID).toBe("vendor/nonpromo")
 
-        harness.hooks.prompt({ sessionID: "ses_eco", messageID: "m1", prompt: { text: "Bonjour" } })
+        harness.hooks.prompt({ sessionID: "ses_eco", messageID: "m1", prompt: { text: "Hello" } })
         const ecoInput = { id: "acme/expensive", providerID: "openrouter" }
         await harness.hooks["experimental.model.resolve"]({
           sessionID: "ses_eco",
@@ -304,7 +304,7 @@ describe("server plugin orchestrator wiring", () => {
 
         const disabled = await harness.rpc.configureOrchestrator({ enabled: false })
         expect(disabled.snapshot.orchestrator.enabled).toBe(false)
-        harness.hooks.prompt({ sessionID: "ses_eco", messageID: "m2", prompt: { text: "Corrige ce bug TypeScript" } })
+        harness.hooks.prompt({ sessionID: "ses_eco", messageID: "m2", prompt: { text: "Fix this TypeScript bug" } })
         const untouched = { id: "acme/expensive", providerID: "openrouter" }
         await harness.hooks["experimental.model.resolve"]({
           sessionID: "ses_eco",
@@ -335,7 +335,7 @@ describe("server plugin orchestrator wiring", () => {
     await withPromoFetch(async () => {
       const harness = createHarness(undefined, {
         history: [
-          { id: "u1", type: "user", text: "Traduis ce texte en anglais", time: { created: 1 } },
+          { id: "u1", type: "user", text: "Translate this text into English", time: { created: 1 } },
           { id: "a1", type: "assistant", time: { created: 2 } },
         ],
       })
@@ -370,7 +370,7 @@ describe("server plugin orchestrator wiring", () => {
       try {
         const initial = await harness.rpc.snapshot({ refresh: false })
         expect(initial.snapshot.orchestrator.enabled).toBe(false)
-        harness.hooks.prompt({ sessionID: "ses_off", messageID: "m1", prompt: { text: "Corrige ce bug TypeScript" } })
+        harness.hooks.prompt({ sessionID: "ses_off", messageID: "m1", prompt: { text: "Fix this TypeScript bug" } })
         const input = { id: "acme/expensive", providerID: "openrouter" }
         await harness.hooks["experimental.model.resolve"]({
           sessionID: "ses_off",
@@ -400,28 +400,28 @@ describe("server plugin orchestrator wiring", () => {
         const tool = harness.tools.get("openrouter_orchestrator")
 
         const table = await tool.execute({}, toolContext())
-        expect(table.content).toContain("## Orchestrateur de modèles OpenRouter")
+        expect(table.content).toContain("## OpenRouter model orchestrator")
         expect(table.content).toContain("`vendor/output-cheap`")
         expect(table.metadata.orchestrator.routes).toHaveLength(7)
 
-        const recommendation = await tool.execute({ prompt: "Résume ce long document" }, toolContext())
+        const recommendation = await tool.execute({ prompt: "Summarize this long document" }, toolContext())
         expect(recommendation.metadata).toMatchObject({
           task: "summarization",
           mode: "promo",
           applied: false,
         })
         expect(recommendation.metadata.selected.modelID).toBe("vendor/input-cheap")
-        expect(recommendation.content).toContain("**Modèle choisi** : `vendor/input-cheap`")
+        expect(recommendation.content).toContain("**Chosen model**: `vendor/input-cheap`")
         expect(harness.switched).toHaveLength(0)
 
-        const ecoPreview = await tool.execute({ prompt: "Bonjour", mode: "eco" }, toolContext())
+        const ecoPreview = await tool.execute({ prompt: "Hello", mode: "eco" }, toolContext())
         expect(ecoPreview.metadata.selected.modelID).toBe("vendor/nonpromo")
         expect(ecoPreview.metadata.mode).toBe("eco")
 
         const applied = await tool.execute({ task: "code", apply: true }, toolContext("ses_tool"))
         expect(applied.metadata).toMatchObject({ task: "code", applied: true })
         expect(applied.metadata.selected.modelID).toBe("vendor/output-cheap")
-        expect(applied.content).toContain("**Appliqué à la session** : oui")
+        expect(applied.content).toContain("**Applied to session**: yes")
         expect(harness.switched).toEqual([
           {
             sessionID: "ses_tool",

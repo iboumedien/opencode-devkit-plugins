@@ -34,20 +34,20 @@ const fakeContext = {
 } as unknown as Context
 
 const now = Date.UTC(2026, 11, 30, 9, 30, 0)
-const project = { id: "p1", name: "portail-client", directory: "C:/projets/portail-client" }
+const project = { id: "p1", name: "client-portal", directory: "C:/projects/client-portal" }
 
 const plan: DevelopmentPlan = {
   version: 1,
-  title: "Refonte du portail client",
-  summary: "Moderniser le portail en trois étapes : socle, panneau d'administration, déploiement.",
+  title: "Client portal redesign",
+  summary: "Modernize the portal in three steps: foundation, admin panel, deployment.",
   tasks: [
-    { id: "t1", title: "Initialiser le socle Next.js, TypeScript strict et Vitest", status: "done", agents: ["build"], phase: "Phase 1 — Socle", notes: "Typecheck et tests verts" },
-    { id: "t2", title: "Modéliser les tâches et leurs statuts", status: "done", agents: ["build"], phase: "Phase 1 — Socle" },
-    { id: "t3", title: "Créer le panneau OpenTUI (progression, phases, agents)", status: "in_progress", agents: ["build", "Itri"], phase: "Phase 2 — Interface", priority: "high" },
-    { id: "t4", title: "Ajouter la carte barre latérale et le pied de page", status: "in_progress", agents: ["Itri"], phase: "Phase 2 — Interface" },
-    { id: "t5", title: "Documenter l'outil plan_update pour les agents", status: "todo", agents: ["Benna"], phase: "Phase 2 — Interface", priority: "medium" },
-    { id: "t6", title: "Déployer le tableau de bord sur le VPS", status: "blocked", agents: ["Benna", "Amessas"], phase: "Phase 3 — Mise en production", notes: "En attente de l'accès au VPS" },
-    { id: "t7", title: "Ancienne maquette Figma", status: "cancelled", agents: ["build"], phase: "Phase 3 — Mise en production" },
+    { id: "t1", title: "Set up the Next.js foundation, strict TypeScript and Vitest", status: "done", agents: ["build"], phase: "Phase 1 — Foundation", notes: "Typecheck and tests green" },
+    { id: "t2", title: "Model tasks and their statuses", status: "done", agents: ["build"], phase: "Phase 1 — Foundation" },
+    { id: "t3", title: "Build the OpenTUI panel (progress, phases, agents)", status: "in_progress", agents: ["build", "Itri"], phase: "Phase 2 — Interface", priority: "high" },
+    { id: "t4", title: "Add the sidebar card and footer", status: "in_progress", agents: ["Itri"], phase: "Phase 2 — Interface" },
+    { id: "t5", title: "Document the plan_update tool for agents", status: "todo", agents: ["Benna"], phase: "Phase 2 — Interface", priority: "medium" },
+    { id: "t6", title: "Deploy the dashboard to the VPS", status: "blocked", agents: ["Benna", "Amessas"], phase: "Phase 3 — Production", notes: "Waiting for VPS access" },
+    { id: "t7", title: "Old Figma mockup", status: "cancelled", agents: ["build"], phase: "Phase 3 — Production" },
   ],
   createdAt: now - 3 * 86_400_000,
   updatedAt: now,

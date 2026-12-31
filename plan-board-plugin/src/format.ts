@@ -2,11 +2,11 @@ import { groupByPhase } from "./plan.ts"
 import type { PlanPriority, PlanSnapshot, PlanStatus, PlanTask } from "./types.ts"
 
 export const STATUS_LABELS: Record<PlanStatus, string> = {
-  todo: "À faire",
-  in_progress: "En cours",
-  blocked: "Bloqué",
-  done: "Terminé",
-  cancelled: "Annulé",
+  todo: "To do",
+  in_progress: "In progress",
+  blocked: "Blocked",
+  done: "Done",
+  cancelled: "Cancelled",
 }
 
 export const STATUS_MARKERS: Record<PlanStatus, string> = {
@@ -26,9 +26,9 @@ const TOOL_MARKERS: Record<PlanStatus, string> = {
 }
 
 export const PRIORITY_LABELS: Record<PlanPriority, string> = {
-  low: "basse",
-  medium: "moyenne",
-  high: "haute",
+  low: "low",
+  medium: "medium",
+  high: "high",
 }
 
 export function statusLabel(status: PlanStatus): string {
@@ -45,7 +45,7 @@ export function priorityLabel(priority: PlanPriority | undefined): string | unde
 
 export function formatDateTime(timestamp: number): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return "—"
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -56,22 +56,22 @@ export function formatDateTime(timestamp: number): string {
 }
 
 export function formatRelativeTime(timestamp: number | null | undefined, now = Date.now()): string {
-  if (!timestamp || !Number.isFinite(timestamp)) return "jamais"
+  if (!timestamp || !Number.isFinite(timestamp)) return "never"
   const delta = Math.max(0, now - timestamp)
-  if (delta < 5_000) return "à l'instant"
-  if (delta < 60_000) return `il y a ${Math.floor(delta / 1000)} s`
-  if (delta < 3_600_000) return `il y a ${Math.floor(delta / 60_000)} min`
-  if (delta < 86_400_000) return `il y a ${Math.floor(delta / 3_600_000)} h`
+  if (delta < 5_000) return "just now"
+  if (delta < 60_000) return `${Math.floor(delta / 1000)}s ago`
+  if (delta < 3_600_000) return `${Math.floor(delta / 60_000)} min ago`
+  if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)}h ago`
   return formatDateTime(timestamp)
 }
 
 export function formatPercent(ratio: number): string {
-  if (!Number.isFinite(ratio)) return "0 %"
+  if (!Number.isFinite(ratio)) return "0%"
   const clamped = Math.max(0, Math.min(1, ratio))
-  return `${Math.round(clamped * 100)} %`
+  return `${Math.round(clamped * 100)}%`
 }
 
-/** Text progress bar, for example ████████░░░░░░░░░░░░ 40 %. */
+/** Text progress bar, for example ████████░░░░░░░░░░░░ 40%. */
 export function progressBar(ratio: number, width = 18): string {
   const clamped = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0
   const safeWidth = Math.max(4, Math.floor(width))
@@ -98,7 +98,7 @@ function joinAgentsWithin(agents: readonly string[], max: number): string {
 }
 
 export function agentBadges(agents: readonly string[], max = 32): string {
-  if (agents.length === 0) return "non assigné"
+  if (agents.length === 0) return "unassigned"
   return joinAgentsWithin(agents, max)
 }
 
@@ -115,37 +115,37 @@ export interface PlanTextOptions {
 function quickStatsLine(snapshot: PlanSnapshot): string {
   const stats = snapshot.stats
   const parts = [
-    `**Progression : ${formatPercent(stats.progress)} (${stats.done}/${stats.effectiveTotal} terminés)**`,
-    `En cours ${stats.inProgress}`,
-    `À faire ${stats.todo}`,
-    `Bloqué ${stats.blocked}`,
+    `**Progress: ${formatPercent(stats.progress)} (${stats.done}/${stats.effectiveTotal} done)**`,
+    `In progress ${stats.inProgress}`,
+    `To do ${stats.todo}`,
+    `Blocked ${stats.blocked}`,
   ]
-  if (stats.cancelled > 0) parts.push(`Annulé ${stats.cancelled}`)
+  if (stats.cancelled > 0) parts.push(`Cancelled ${stats.cancelled}`)
   return parts.join(" · ")
 }
 
 function taskMarkdown(task: PlanTask): string[] {
   const lines: string[] = []
-  const agents = task.agents.length > 0 ? task.agents.map((agent) => `\`@${agent}\``).join(" ") : "_non assigné_"
+  const agents = task.agents.length > 0 ? task.agents.map((agent) => `\`@${agent}\``).join(" ") : "_unassigned_"
   const priority = priorityLabel(task.priority)
-  const suffix = priority ? ` (priorité ${priority})` : ""
+  const suffix = priority ? ` (priority ${priority})` : ""
   lines.push(`- ${TOOL_MARKERS[task.status]} **${task.title}** — ${agents}${suffix}`)
   if (task.notes) lines.push(`  ${task.notes.replace(/\n+/g, " ")}`)
   return lines
 }
 
 export const EMPTY_PLAN_HINT =
-  "Aucun plan de développement pour ce projet. Demandez à l'agent de créer le plan : il appellera l'outil `plan_update` avec les tâches, leur statut (`todo`, `in_progress`, `blocked`, `done`, `cancelled`) et le ou les agents responsables."
+  "No development plan for this project. Ask the agent to create the plan: it will call the `plan_update` tool with the tasks, their status (`todo`, `in_progress`, `blocked`, `done`, `cancelled`) and the responsible agent(s)."
 
 /** Markdown report used by the plan_get / plan_update tools and the home-screen dialog. */
 export function buildPlanText(snapshot: PlanSnapshot, options: PlanTextOptions = {}): string {
   const showDone = options.showDone !== false
   const plan = snapshot.plan
   if (!snapshot.hasPlan || !plan) {
-    return ["## Plan de développement", "", EMPTY_PLAN_HINT].join("\n")
+    return ["## Development plan", "", EMPTY_PLAN_HINT].join("\n")
   }
 
-  const lines: string[] = [`## Plan de développement — ${plan.title}`]
+  const lines: string[] = [`## Development plan — ${plan.title}`]
   if (plan.summary) lines.push("", `_${plan.summary}_`)
   lines.push("", quickStatsLine(snapshot))
 
@@ -155,21 +155,21 @@ export function buildPlanText(snapshot: PlanSnapshot, options: PlanTextOptions =
     const visible = showDone ? group.tasks : group.tasks.filter((task) => task.status !== "done" && task.status !== "cancelled")
     hidden += group.tasks.length - visible.length
     if (visible.length === 0) continue
-    lines.push("", `### ${group.phase ?? "Tâches"}${group.phase ? ` — ${group.stats.done}/${group.stats.effectiveTotal} terminés` : ""}`)
+    lines.push("", `### ${group.phase ?? "Tasks"}${group.phase ? ` — ${group.stats.done}/${group.stats.effectiveTotal} done` : ""}`)
     const shown = typeof options.maxPerPhase === "number" ? visible.slice(0, Math.max(0, options.maxPerPhase)) : visible
     for (const task of shown) lines.push(...taskMarkdown(task))
-    if (shown.length < visible.length) lines.push(`- … et ${visible.length - shown.length} autre(s) tâche(s)`)
+    if (shown.length < visible.length) lines.push(`- … and ${visible.length - shown.length} more task(s)`)
   }
   if (hidden > 0) {
-    lines.push("", `_${hidden} tâche(s) terminée(s) ou annulée(s) masquée(s)._`)
+    lines.push("", `_${hidden} done/cancelled task(s) hidden._`)
   }
 
   const agentNames = snapshot.agents.map((agent) => `@${agent.name}`).join(", ")
-  if (agentNames) lines.push("", `**Agents impliqués :** ${agentNames}`)
+  if (agentNames) lines.push("", `**Involved agents:** ${agentNames}`)
 
-  const meta = [`Dernière mise à jour : ${formatDateTime(plan.updatedAt)}`]
-  if (plan.updatedBy) meta.push(`par @${plan.updatedBy}`)
-  if (snapshot.project.name) meta.push(`projet ${snapshot.project.name}`)
+  const meta = [`Last updated: ${formatDateTime(plan.updatedAt)}`]
+  if (plan.updatedBy) meta.push(`by @${plan.updatedBy}`)
+  if (snapshot.project.name) meta.push(`project ${snapshot.project.name}`)
   lines.push("", `_${meta.join(" · ")}_`)
   return lines.join("\n")
 }
@@ -177,17 +177,17 @@ export function buildPlanText(snapshot: PlanSnapshot, options: PlanTextOptions =
 /** Short confirmation returned by plan_update. */
 export function buildPlanUpdateSummary(snapshot: PlanSnapshot): string {
   const plan = snapshot.plan
-  if (!plan || !snapshot.hasPlan) return "Plan de développement effacé."
+  if (!plan || !snapshot.hasPlan) return "Development plan cleared."
   const stats = snapshot.stats
   const parts = [
-    `${stats.done} terminée(s)`,
-    `${stats.inProgress} en cours`,
-    `${stats.todo} à faire`,
-    `${stats.blocked} bloquée(s)`,
+    `${stats.done} done`,
+    `${stats.inProgress} in progress`,
+    `${stats.todo} to do`,
+    `${stats.blocked} blocked`,
   ]
-  if (stats.cancelled > 0) parts.push(`${stats.cancelled} annulée(s)`)
+  if (stats.cancelled > 0) parts.push(`${stats.cancelled} cancelled`)
   const agents = snapshot.agents.map((agent) => `@${agent.name}`).join(", ")
-  return `Plan « ${plan.title} » mis à jour : ${stats.total} tâche(s) — ${parts.join(", ")}${agents ? ` · agents : ${agents}` : ""}.`
+  return `Development plan "${plan.title}" updated: ${stats.total} task(s) — ${parts.join(", ")}${agents ? ` · agents: ${agents}` : ""}.`
 }
 
 /** Compact agent workload, used on the dashboard. */
@@ -198,9 +198,9 @@ export function agentSummaryText(agent: {
   done: number
   cancelled?: number
 }): string {
-  const parts = [`${agent.total} tâche(s)`]
-  if (agent.active > 0) parts.push(`${agent.active} active(s)`)
-  if (agent.done > 0) parts.push(`${agent.done} terminée(s)`)
-  if ((agent.cancelled ?? 0) > 0) parts.push(`${agent.cancelled} annulée(s)`)
+  const parts = [`${agent.total} task(s)`]
+  if (agent.active > 0) parts.push(`${agent.active} active`)
+  if (agent.done > 0) parts.push(`${agent.done} done`)
+  if ((agent.cancelled ?? 0) > 0) parts.push(String(agent.cancelled) + " cancelled")
   return parts.join(" · ")
 }

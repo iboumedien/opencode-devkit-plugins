@@ -115,7 +115,7 @@ function createHarness(options: HarnessOptions = {}): Harness {
       session: {
         get: (id: string) => {
           if (id === SESSION_ID) return makeSession()
-          if (id === OTHER_SESSION) return makeSession({ id: OTHER_SESSION, title: "Autre session" })
+          if (id === OTHER_SESSION) return makeSession({ id: OTHER_SESSION, title: "Other session" })
           return undefined
         },
         root: (id: string) => id,
@@ -223,8 +223,8 @@ describe("Context & Memory TUI plugin", () => {
     expect([...harness.slots.keys()].sort()).toEqual(["prompt.footer.status", "session.panel", "sidebar.content"])
     expect([...harness.commands.keys()]).toEqual(["context-memory.dashboard", "context-memory.refresh"])
     expect(harness.commands.get("context-memory.dashboard").slash).toMatchObject({
-      name: "contexte",
-      aliases: ["context", "ctx", "memoire", "memory"],
+      name: "context",
+      aliases: ["contexte", "ctx", "memory", "memoire"],
     })
 
     expect(harness.usageCalls[0]).toEqual({ sessionID: SESSION_ID, topItems: 4, includeText: false })
@@ -268,17 +268,17 @@ describe("Context & Memory TUI plugin", () => {
     expect(harness.usageCalls.length).toBeGreaterThan(usageCallsBefore)
     expect(harness.statsCalls.length).toBeGreaterThan(statsCallsBefore)
     expect(harness.toasts.at(-1)).toMatchObject({ variant: "success" })
-    expect(harness.toasts.at(-1).message).toContain("Contexte actualisé")
+    expect(harness.toasts.at(-1).message).toContain("Context refreshed")
 
-    // Leaving the session and opening /contexte falls back to the summary dialog with counters
+    // Leaving the session and opening /context falls back to the summary dialog with counters
     // sorted according to the previously cycled sort mode.
     harness.setRoute({ type: "home" })
     await flush()
     harness.commands.get("context-memory.dashboard").run()
     await flush()
-    expect(harness.alerts.at(-1)).toMatchObject({ title: "Contexte & mémoire" })
-    expect(harness.alerts.at(-1).message).toContain("Compteurs par modèle (tri : tokens)")
-    expect(harness.alerts.at(-1).message).toContain("`openai/gpt-6.3-astra` — 914 étape(s)")
+    expect(harness.alerts.at(-1)).toMatchObject({ title: "Context & memory" })
+    expect(harness.alerts.at(-1).message).toContain("Per-model counters (sort: tokens)")
+    expect(harness.alerts.at(-1).message).toContain("`openai/gpt-6.3-astra` — 914 step(s)")
 
     await cleanup?.()
     expect(harness.getListener()).toBeUndefined()
@@ -296,7 +296,7 @@ describe("Context & Memory TUI plugin", () => {
     expect(harness.usageCalls.length).toBe(initialUsageCalls)
 
     // Another location's update is ignored.
-    harness.emit("session.usage.updated", { sessionID: SESSION_ID }, { directory: "C:/tmp/autre" })
+    harness.emit("session.usage.updated", { sessionID: SESSION_ID }, { directory: "C:/tmp/other" })
     await wait(420)
     expect(harness.usageCalls.length).toBe(initialUsageCalls)
 
@@ -326,8 +326,8 @@ describe("Context & Memory TUI plugin", () => {
     harness.commands.get("context-memory.dashboard").run()
     await flush()
     await flush()
-    expect(harness.alerts.at(-1)?.title).toBe("Contexte & mémoire")
-    expect(harness.alerts.at(-1)?.message).toContain("Contexte indisponible")
+    expect(harness.alerts.at(-1)?.title).toBe("Context & memory")
+    expect(harness.alerts.at(-1)?.message).toContain("Context unavailable")
     expect(harness.alerts.at(-1)?.message).toContain("API down")
 
     harness.setUsageResponse(makeUsage())
@@ -335,7 +335,7 @@ describe("Context & Memory TUI plugin", () => {
     harness.commands.get("context-memory.refresh").run()
     await flush()
     expect(harness.toasts.at(-1)).toMatchObject({ variant: "success" })
-    expect(harness.toasts.at(-1).message).toContain("Contexte actualisé")
+    expect(harness.toasts.at(-1).message).toContain("Context refreshed")
 
     await cleanup?.()
   })
@@ -350,17 +350,17 @@ describe("Context & Memory TUI plugin", () => {
 
     harness.commands.get("context-memory.dashboard").run()
     await flush()
-    expect(harness.alerts.at(-1)?.message).toContain("Compteurs par modèle indisponibles : stats down")
+    expect(harness.alerts.at(-1)?.message).toContain("Per-model counters unavailable: stats down")
 
     harness.setStatsResponse(makeStats())
     harness.commands.get("context-memory.refresh").run()
     await flush()
     expect(harness.toasts.at(-1)).toMatchObject({ variant: "success" })
-    expect(harness.toasts.at(-1).message).toContain("Compteurs par modèle actualisés (3 modèle(s))")
+    expect(harness.toasts.at(-1).message).toContain("Per-model counters refreshed (3 model(s))")
 
     harness.commands.get("context-memory.dashboard").run()
     await flush()
-    expect(harness.alerts.at(-1)?.message).toContain("Compteurs par modèle (tri : étapes)")
+    expect(harness.alerts.at(-1)?.message).toContain("Per-model counters (sort: steps)")
     expect(harness.alerts.at(-1)?.message).toContain("71 session(s)")
 
     await cleanup?.()

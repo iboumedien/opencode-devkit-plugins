@@ -28,15 +28,15 @@ const NOW = Date.UTC(2026, 11, 30, 10, 0, 0)
 const LOCATION = { directory: "C:/tmp/demo" }
 const PROJECT = { id: "p1", name: "demo", directory: "C:/tmp/demo" }
 
-function makePlan(title = "Plan de test"): DevelopmentPlan {
+function makePlan(title = "Test plan"): DevelopmentPlan {
   return {
     version: 1,
     title,
-    summary: "Résumé du plan.",
+    summary: "Plan summary.",
     tasks: [
-      { id: "t1", title: "Socle", status: "done", agents: ["build"], phase: "Phase 1" },
-      { id: "t2", title: "Panneau TUI", status: "in_progress", agents: ["build", "Itri"], phase: "Phase 1", notes: "En cours" },
-      { id: "t3", title: "Déploiement", status: "todo", agents: ["Benna"], phase: "Phase 2" },
+      { id: "t1", title: "Foundation", status: "done", agents: ["build"], phase: "Phase 1" },
+      { id: "t2", title: "TUI panel", status: "in_progress", agents: ["build", "Itri"], phase: "Phase 1", notes: "In progress" },
+      { id: "t3", title: "Deployment", status: "todo", agents: ["Benna"], phase: "Phase 2" },
     ],
     createdAt: NOW - 86_400_000,
     updatedAt: NOW,
@@ -203,7 +203,7 @@ describe("Plan board TUI wiring", () => {
     await flush()
     expect(harness.snapshotCalls.at(-1)).toEqual({ input: {}, options: { location: LOCATION } })
     expect(harness.toasts.at(-1)).toMatchObject({ variant: "success" })
-    expect(harness.toasts.at(-1).message).toContain("1/3 terminés")
+    expect(harness.toasts.at(-1).message).toContain("1/3 done")
 
     const panelLayer = () => harness.layers.find((entry) => entry.layer.priority === 20)!
     expect(panelLayer().layer.enabled).toBe(false)
@@ -227,23 +227,23 @@ describe("Plan board TUI wiring", () => {
   })
 
   test("applies pushed snapshots only for the current location", async () => {
-    const harness = createHarness([makeSnapshot("Titre initial")])
+    const harness = createHarness([makeSnapshot("Initial title")])
     ;(harness.context.ui.panel.open as unknown as (name: string, options?: unknown) => boolean) = () => false
     const cleanup = await TuiPlugin.setup(harness.context)
     await flush()
 
     // Another project's plan update must be ignored.
-    harness.emit(makeSnapshot("Autre projet"), { directory: "C:/tmp/autre" })
+    harness.emit(makeSnapshot("Other project"), { directory: "C:/tmp/other" })
     harness.commands.get("devplan.dashboard").run()
     await flush()
-    expect(harness.alerts.at(-1).message).toContain("Titre initial")
-    expect(harness.alerts.at(-1).message).not.toContain("Autre projet")
+    expect(harness.alerts.at(-1).message).toContain("Initial title")
+    expect(harness.alerts.at(-1).message).not.toContain("Other project")
 
     // Our project's update is applied and shown in the home fallback dialog.
-    harness.emit(makeSnapshot("Titre mis à jour"))
+    harness.emit(makeSnapshot("Updated title"))
     harness.commands.get("devplan.dashboard").run()
     await flush()
-    expect(harness.alerts.at(-1).message).toContain("Titre mis à jour")
+    expect(harness.alerts.at(-1).message).toContain("Updated title")
     expect(harness.alerts.at(-1).message).toContain("@build")
 
     await cleanup?.()
@@ -257,20 +257,20 @@ describe("Plan board TUI wiring", () => {
     await flush()
 
     // An event arrives while the initial RPC snapshot is still in flight.
-    harness.emit(makeSnapshot("Titre événement"))
-    pending.resolve(makeSnapshot("Titre ancien"))
+    harness.emit(makeSnapshot("Event title"))
+    pending.resolve(makeSnapshot("Old title"))
     await flush()
 
     harness.commands.get("devplan.dashboard").run()
     await flush()
-    expect(harness.alerts.at(-1).message).toContain("Titre événement")
-    expect(harness.alerts.at(-1).message).not.toContain("Titre ancien")
+    expect(harness.alerts.at(-1).message).toContain("Event title")
+    expect(harness.alerts.at(-1).message).not.toContain("Old title")
     await cleanup?.()
   })
 
   test("a manual refresh finishing after a newer event does not overwrite it nor toast an error", async () => {
     const pending = deferred<PlanSnapshot>()
-    const harness = createHarness([makeSnapshot("Titre initial"), pending.promise, pending.promise])
+    const harness = createHarness([makeSnapshot("Initial title"), pending.promise, pending.promise])
     ;(harness.context.ui.panel.open as unknown as (name: string, options?: unknown) => boolean) = () => false
     const cleanup = await TuiPlugin.setup(harness.context)
     await flush()
@@ -278,24 +278,24 @@ describe("Plan board TUI wiring", () => {
     // Manual refresh starts, then an event pushes a newer plan before the RPC reply arrives.
     harness.commands.get("devplan.refresh").run()
     await flush()
-    harness.emit(makeSnapshot("Titre événement"))
-    pending.resolve(makeSnapshot("Titre ancien"))
+    harness.emit(makeSnapshot("Event title"))
+    pending.resolve(makeSnapshot("Old title"))
     await flush()
 
     expect(harness.toasts.at(-1)).toMatchObject({ variant: "success" })
     harness.commands.get("devplan.dashboard").run()
     await flush()
-    expect(harness.alerts.at(-1).message).toContain("Titre événement")
-    expect(harness.alerts.at(-1).message).not.toContain("Titre ancien")
+    expect(harness.alerts.at(-1).message).toContain("Event title")
+    expect(harness.alerts.at(-1).message).not.toContain("Old title")
 
     // A refresh that fails after a newer event must not show an error toast.
     const failing = deferred<PlanSnapshot>()
-    const failingHarness = createHarness([makeSnapshot("Titre initial"), failing.promise])
+    const failingHarness = createHarness([makeSnapshot("Initial title"), failing.promise])
     const cleanupFailing = await TuiPlugin.setup(failingHarness.context)
     await flush()
     failingHarness.commands.get("devplan.refresh").run()
     await flush()
-    failingHarness.emit(makeSnapshot("Titre événement"))
+    failingHarness.emit(makeSnapshot("Event title"))
     failing.reject(new Error("timeout"))
     await flush()
     expect(failingHarness.toasts).toHaveLength(0)
@@ -310,7 +310,7 @@ describe("Plan board TUI wiring", () => {
     await flush()
     failing.commands.get("devplan.dashboard").run()
     await flush()
-    expect(failing.alerts[0].message).toContain("indisponible")
+    expect(failing.alerts[0].message).toContain("unavailable")
     await failing.commands.get("devplan.refresh").run()
     await flush()
     expect(failing.toasts.at(-1)).toMatchObject({ variant: "error" })
@@ -322,10 +322,10 @@ describe("Plan board TUI wiring", () => {
     await flush()
     empty.commands.get("devplan.dashboard").run()
     await flush()
-    expect(empty.alerts[0].message).toContain("Aucun plan de développement")
+    expect(empty.alerts[0].message).toContain("No development plan")
     await empty.commands.get("devplan.refresh").run()
     await flush()
-    expect(empty.toasts.at(-1)).toMatchObject({ variant: "success", message: "Aucun plan de développement pour ce projet." })
+    expect(empty.toasts.at(-1)).toMatchObject({ variant: "success", message: "No development plan for this project yet." })
     await cleanupEmpty?.()
   })
 })

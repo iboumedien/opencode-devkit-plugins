@@ -54,7 +54,7 @@ export default Plugin.define({
     try {
       plan = parseStoredPlan(await ctx.storage.get(storageKey)) ?? null
     } catch (error) {
-      console.warn(`${LOG_PREFIX} impossible de charger le plan : ${errorText(error)}`)
+      console.warn(`${LOG_PREFIX} failed to load the plan: ${errorText(error)}`)
     }
 
     let rpcRegistration: Awaited<ReturnType<typeof ctx.rpc.register<typeof DevPlanRpc>>> | undefined
@@ -77,7 +77,7 @@ export default Plugin.define({
         else await ctx.storage.remove(storageKey)
         return true
       } catch (error) {
-        console.warn(`${LOG_PREFIX} impossible d'enregistrer le plan : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} failed to save the plan: ${errorText(error)}`)
         return false
       }
     }
@@ -97,13 +97,13 @@ export default Plugin.define({
       editor.add({
         name: "update",
         description:
-          "Create or replace the development plan shown live in the OpenCode 'Plan de développement' panel (TUI sidebar + /plan). Send the FULL task list on every call; it replaces the previous plan (an empty list clears it). For each task give a title, a status (todo, in_progress, blocked, done, cancelled), optional notes, phase and priority, and the responsible agent(s) via `agents` (or `agent`). If no agent is given, the calling agent is used. Use it proactively for any multi-step development task, and update statuses as work progresses.",
+          "Create or replace the development plan shown live in the OpenCode 'Development plan' panel (TUI sidebar + /plan). Send the FULL task list on every call; it replaces the previous plan (an empty list clears it). For each task give a title, a status (todo, in_progress, blocked, done, cancelled), optional notes, phase and priority, and the responsible agent(s) via `agents` (or `agent`). If no agent is given, the calling agent is used. Use it proactively for any multi-step development task, and update statuses as work progresses.",
         input: {
           type: "object",
           properties: {
             title: {
               type: "string",
-              description: "Plan title (defaults to the existing title or 'Plan de développement').",
+              description: "Plan title (defaults to the existing title or 'Development plan').",
             },
             summary: {
               type: "string",
@@ -129,7 +129,7 @@ export default Plugin.define({
                   },
                   agent: { type: "string", description: "Single responsible agent (shorthand for agents)." },
                   notes: { type: "string", description: "Optional details, blocker or next step." },
-                  phase: { type: "string", description: "Optional group heading (e.g. 'Phase 1', 'Livré', 'Backlog')." },
+                  phase: { type: "string", description: "Optional group heading (e.g. 'Phase 1', 'Shipped', 'Backlog')." },
                   priority: { type: "string", enum: ["low", "medium", "high"], description: "Optional priority." },
                 },
                 required: ["title"],
@@ -145,7 +145,7 @@ export default Plugin.define({
           const input = (raw ?? {}) as PlanUpdateInput
           if (!Array.isArray(input.tasks)) {
             return {
-              content: "Plan non modifié : le champ `tasks` doit être un tableau.",
+              content: "Plan not updated: the `tasks` field must be an array.",
               metadata: { ok: false, error: "tasks must be an array" },
             }
           }
@@ -160,8 +160,8 @@ export default Plugin.define({
               emitUpdated()
               return {
                 content: persisted
-                  ? "Plan de développement effacé."
-                  : "Plan de développement effacé en mémoire, mais le stockage n'a pas pu être mis à jour.",
+                  ? "Development plan cleared."
+                  : "Development plan cleared from memory, but storage could not be updated.",
                 metadata: { ok: true, cleared: true, persisted, snapshot },
               }
             }
@@ -174,7 +174,7 @@ export default Plugin.define({
             })
             if (!result.ok) {
               return {
-                content: `Plan non modifié : ${result.error}`,
+                content: `Plan not updated: ${result.error}`,
                 metadata: { ok: false, errors: result.errors },
               }
             }
@@ -187,7 +187,7 @@ export default Plugin.define({
             emitUpdated()
             const warning = persisted
               ? ""
-              : "\n\n⚠️ Le plan n'a pas pu être enregistré dans le stockage du plugin ; il reste actif jusqu'au prochain rechargement."
+              : "\n\n⚠️ The plan could not be saved to plugin storage; it remains active until the next reload."
             return {
               content: `${buildPlanUpdateSummary(snapshot)}${warning}\n\n${buildPlanText(snapshot, { maxPerPhase: 8 })}`,
               metadata: {

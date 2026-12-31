@@ -27,7 +27,7 @@ export interface TuiViewState {
 export const PANEL_NAME = "openrouter.dashboard"
 
 const ANALYTICS_HINT =
-  "Usage par modèle du compte indisponible : ajoutez une clé de gestion OpenRouter (option managementKey ou variable OPENROUTER_MANAGEMENT_KEY)."
+  "Account per-model usage unavailable: add an OpenRouter management key (managementKey option or OPENROUTER_MANAGEMENT_KEY environment variable)."
 
 type Palette = ReturnType<typeof palette>
 
@@ -56,29 +56,29 @@ function remainingTone(value: number | null, p: Palette, threshold: number) {
 }
 
 function remainingSubtitle(summary: CreditSummary): string {
-  if (summary.remainingSource === "account") return "Compte OpenRouter"
-  if (summary.remainingSource === "key") return "Plafond de la clé"
-  return "solde indisponible"
+  if (summary.remainingSource === "account") return "OpenRouter account"
+  if (summary.remainingSource === "key") return "Key cap"
+  return "balance unavailable"
 }
 
 function spentSubtitle(summary: CreditSummary): string {
   if (summary.spentSource === "account" && summary.total !== null) {
-    return `sur ${formatUsdFixed(summary.total)} achetés`
+    return `of ${formatUsdFixed(summary.total)} purchased`
   }
-  if (summary.spentSource === "key") return "dépenses de la clé"
-  return "aucune donnée"
+  if (summary.spentSource === "key") return "key spend"
+  return "no data"
 }
 
 function keyOriginLabel(origin: Snapshot["source"]["keyOrigin"]): string {
   switch (origin) {
     case "options":
-      return "clé des options"
+      return "options key"
     case "env":
-      return "clé d'environnement"
+      return "environment key"
     case "provider":
-      return "clé du provider OpenCode"
+      return "OpenCode provider key"
     case "none":
-      return "aucune clé"
+      return "no key"
   }
 }
 
@@ -92,7 +92,7 @@ function firstError(snapshot: Snapshot): string | undefined {
 }
 
 // ---------------------------------------------------------------------------
-// Home footer status: "OR 15,48 $"
+// Home footer status: "OR 15.48 $"
 // ---------------------------------------------------------------------------
 
 export function FooterStatus(props: { ctx: Context; state: TuiViewState; threshold: number }) {
@@ -119,12 +119,12 @@ function sidebarModels(snapshot: Snapshot): { title: string; models: SidebarMode
     label: shortModel(model.modelID, 22),
     costUsd: model.costUsd,
   }))
-  if (local.length > 0) return { title: "MODÈLES · OPENCODE", models: local }
+  if (local.length > 0) return { title: "MODELS · OPENCODE", models: local }
   const account = (snapshot.accountUsage?.models ?? []).slice(0, 3).map((model) => ({
     label: shortModel(model.model, 22),
     costUsd: model.costUsd,
   }))
-  return { title: "MODÈLES · COMPTE (MOIS)", models: account }
+  return { title: "MODELS · ACCOUNT (MONTH)", models: account }
 }
 
 export function SidebarView(props: {
@@ -150,11 +150,11 @@ export function SidebarView(props: {
         <text fg={p().accent}>◆ OpenRouter</text>
         <text fg={p().faint}>
           {props.state.refreshing
-            ? "sync…"
+            ? "syncing…"
             : props.state.snapshot?.fetchedOkAt
               ? formatRelativeTime(props.state.snapshot.fetchedOkAt)
               : props.state.loading
-                ? "chargement…"
+                ? "loading…"
                 : "—"}
         </text>
       </box>
@@ -163,7 +163,7 @@ export function SidebarView(props: {
         when={props.state.snapshot}
         fallback={
           <box flexDirection="column" marginTop={1}>
-            <text fg={p().muted}>{props.state.error ? "OpenRouter indisponible" : "Chargement du crédit…"}</text>
+            <text fg={p().muted}>{props.state.error ? "OpenRouter unavailable" : "Loading credit…"}</text>
             <Show when={props.state.error}>
               {(error) => (
                 <text fg={p().faint} wrapMode="word">
@@ -181,15 +181,15 @@ export function SidebarView(props: {
           return (
             <box flexDirection="column">
               <box flexDirection="row" justifyContent="space-between" marginTop={1}>
-                <text fg={p().muted}>Crédit restant</text>
+                <text fg={p().muted}>Remaining credit</text>
                 <text fg={tone()}>{formatUsdFixed(summary().remaining)}</text>
               </box>
               <box flexDirection="row" justifyContent="space-between">
-                <text fg={p().muted}>Crédit consommé</text>
+                <text fg={p().muted}>Consumed credit</text>
                 <text fg={p().text}>{formatUsdFixed(summary().spent)}</text>
               </box>
               <box flexDirection="row" justifyContent="space-between">
-                <text fg={p().muted}>Ce mois</text>
+                <text fg={p().muted}>This month</text>
                 <text fg={p().text}>
                   {summary().month !== null ? formatUsd(summary().month) : formatUsd(summary().localMonth)}
                 </text>
@@ -209,7 +209,7 @@ export function SidebarView(props: {
                   return (
                     <box flexDirection="column" marginTop={1}>
                       <text fg={p().faint}>
-                        MODÈLE CHOISI · {ORCHESTRATOR_TASK_LABELS[choice().task].toUpperCase()}
+                        MODEL CHOSEN · {ORCHESTRATOR_TASK_LABELS[choice().task].toUpperCase()}
                       </text>
                       <box flexDirection="row" justifyContent="space-between" gap={1}>
                         <text
@@ -218,10 +218,10 @@ export function SidebarView(props: {
                           truncate
                           flexGrow={1}
                         >
-                          {unavailable() ? "Aucun modèle éligible" : shortModel(choice().modelID, 28)}
+                          {unavailable() ? "No eligible model" : shortModel(choice().modelID, 28)}
                         </text>
                         <Show when={!unavailable() && choice().promo}>
-                          <text fg={p().success}>-{formatDiscount(choice().discountPercent)} %</text>
+                          <text fg={p().success}>-{formatDiscount(choice().discountPercent)}%</text>
                         </Show>
                       </box>
                     </box>
@@ -233,7 +233,7 @@ export function SidebarView(props: {
                 <text fg={p().faint}>{models().title}</text>
                 <Show
                   when={models().models.length > 0}
-                  fallback={<text fg={p().faint}>Aucun modèle suivi pour l'instant</text>}
+                  fallback={<text fg={p().faint}>No models tracked yet</text>}
                 >
                   <For each={models().models}>
                     {(model) => (
@@ -247,7 +247,7 @@ export function SidebarView(props: {
               </box>
 
               <text fg={p().faint} marginTop={1}>
-                /openrouter · r actualiser
+                /openrouter · r refresh
               </text>
             </box>
           )
@@ -298,30 +298,30 @@ function CreditsSection(props: { ctx: Context; snapshot: Snapshot; threshold: nu
   const summary = () => creditSummary(props.snapshot)
   const snapshot = () => props.snapshot
   const monthLabel = () =>
-    snapshot().key ? "CE MOIS (CLÉ)" : snapshot().accountUsage ? "CE MOIS (COMPTE)" : "CE MOIS (LOCAL)"
+    snapshot().key ? "THIS MONTH (KEY)" : snapshot().accountUsage ? "THIS MONTH (ACCOUNT)" : "THIS MONTH (LOCAL)"
   const monthValue = () => {
     if (summary().month !== null) return formatUsdFixed(summary().month)
     if (snapshot().accountUsage) return formatUsdFixed(snapshot().accountUsage!.totals.costUsd)
     return formatUsdFixed(summary().localMonth)
   }
   const monthSubtitle = () => {
-    if (summary().month !== null) return `auj. ${formatUsd(summary().today)} · sem. ${formatUsd(summary().week)}`
-    if (snapshot().accountUsage) return `${formatNumber(snapshot().accountUsage!.totals.requests)} requêtes (compte)`
-    return "suivi OpenCode"
+    if (summary().month !== null) return `today ${formatUsd(summary().today)} · wk ${formatUsd(summary().week)}`
+    if (snapshot().accountUsage) return `${formatNumber(snapshot().accountUsage!.totals.requests)} requests (account)`
+    return "OpenCode tracking"
   }
 
   const cards = (
     <>
       <StatCard
         ctx={props.ctx}
-        label="CRÉDIT RESTANT"
+        label="REMAINING CREDIT"
         value={formatUsdFixed(summary().remaining)}
         subtitle={remainingSubtitle(summary())}
         color={remainingTone(summary().remaining, p(), props.threshold)}
       />
       <StatCard
         ctx={props.ctx}
-        label="CRÉDIT CONSOMMÉ"
+        label="CONSUMED CREDIT"
         value={formatUsdFixed(summary().spent)}
         subtitle={spentSubtitle(summary())}
         color={p().text}
@@ -338,7 +338,7 @@ function CreditsSection(props: { ctx: Context; snapshot: Snapshot; threshold: nu
 
   return (
     <box flexDirection="column" gap={1}>
-      <text fg={p().muted}>CRÉDIT EN COURS</text>
+      <text fg={p().muted}>CURRENT CREDIT</text>
       <box flexDirection={props.wide ? "row" : "column"} gap={1}>
         {cards}
       </box>
@@ -347,10 +347,10 @@ function CreditsSection(props: { ctx: Context; snapshot: Snapshot; threshold: nu
         <Show when={snapshot().account}>
           {(account) => (
             <text fg={p().muted} wrapMode="word">
-              Compte : {formatUsdFixed(account().totalCredits)} achetés · {formatUsdFixed(account().totalUsage)}{" "}
-              consommés
+              Account: {formatUsdFixed(account().totalCredits)} purchased · {formatUsdFixed(account().totalUsage)}{" "}
+              consumed
               {account().grantCredits !== undefined
-                ? ` · crédits promo actifs ${formatUsdFixed(
+                ? ` · active promo credits ${formatUsdFixed(
                     account().grantCredits! - (account().grantUsage ?? 0),
                   )} / ${formatUsdFixed(account().grantCredits)}`
                 : ""}
@@ -360,13 +360,13 @@ function CreditsSection(props: { ctx: Context; snapshot: Snapshot; threshold: nu
         <Show when={snapshot().key}>
           {(key) => (
             <text fg={p().muted} wrapMode="word">
-              Clé{key().label ? ` ${key().label}` : ""} :{" "}
+              Key{key().label ? ` ${key().label}` : ""}:{" "}
               {key().limit !== null
-                ? `plafond ${formatUsdFixed(key().limitRemaining ?? 0)} / ${formatUsdFixed(key().limit)}${
-                    key().limitReset ? ` (reset ${key().limitReset})` : ""
+                ? `cap ${formatUsdFixed(key().limitRemaining ?? 0)} / ${formatUsdFixed(key().limit)}${
+                    key().limitReset ? ` (resets ${key().limitReset})` : ""
                   }`
-                : "sans plafond"}
-              {" · "}auj. {formatUsd(key().usageDaily)} · sem. {formatUsd(key().usageWeekly)} · mois{" "}
+                : "no cap"}
+              {" · "}today {formatUsd(key().usageDaily)} · wk {formatUsd(key().usageWeekly)} · month{" "}
               {formatUsd(key().usageMonthly)} · total {formatUsd(key().usage)}
             </text>
           )}
@@ -387,7 +387,7 @@ function CreditsSection(props: { ctx: Context; snapshot: Snapshot; threshold: nu
         </Show>
         <Show when={!snapshot().key && !snapshot().account && snapshot().source.hasApiKey}>
           <text fg={p().warning} wrapMode="word">
-            Aucune donnée de crédit reçue pour le moment.
+            No credit data received yet.
           </text>
         </Show>
       </box>
@@ -404,20 +404,20 @@ function PromosSection(props: { ctx: Context; snapshot: Snapshot; width: number 
 
   return (
     <box flexDirection="column" marginTop={1}>
-      <text fg={p().accent}>Modèles en promotion</text>
+      <text fg={p().accent}>Models on promotion</text>
       <Show
         when={promos()}
         fallback={
           <text fg={p().muted} wrapMode="word">
-            {props.snapshot.errors.promos ?? "Liste des promotions OpenRouter indisponible."}
+            {props.snapshot.errors.promos ?? "OpenRouter promotions list unavailable."}
           </text>
         }
       >
         {(data) => (
           <>
             <text fg={p().muted} wrapMode="word">
-              {formatNumber(data().totalDiscounted)} modèle(s) en promotion · top 5 par remise · prix en USD par million
-              de tokens
+              {formatNumber(data().totalDiscounted)} model(s) on promotion · top 5 by discount · prices in USD per
+              million tokens
             </text>
             <Show when={props.snapshot.errors.promos}>
               {(error) => (
@@ -430,27 +430,27 @@ function PromosSection(props: { ctx: Context; snapshot: Snapshot; width: number 
               when={rows().length > 0}
               fallback={
                 <text fg={p().faint} marginTop={1}>
-                  Aucun modèle en promotion pour l'instant.
+                  No models on promotion right now.
                 </text>
               }
             >
               <box marginTop={1} flexDirection="column">
                 <box flexDirection="row" gap={1}>
                   <text fg={p().faint} flexGrow={1}>
-                    Modèle
+                    Model
                   </text>
-                  <text fg={p().faint} width={6} textAlign="right">
-                    Remise
-                  </text>
-                  <text fg={p().faint} width={10} textAlign="right">
-                    Entrée / M
+                  <text fg={p().faint} width={8} textAlign="right">
+                    Discount
                   </text>
                   <text fg={p().faint} width={10} textAlign="right">
-                    Sortie / M
+                    Input / M
+                  </text>
+                  <text fg={p().faint} width={10} textAlign="right">
+                    Output / M
                   </text>
                   <Show when={!compact()}>
                     <text fg={p().faint} width={10} textAlign="right">
-                      Requêtes
+                      Requests
                     </text>
                   </Show>
                 </box>
@@ -460,8 +460,8 @@ function PromosSection(props: { ctx: Context; snapshot: Snapshot; width: number 
                       <text fg={p().text} flexGrow={1} wrapMode="none" truncate>
                         {shortModel(model.id, modelWidth())}
                       </text>
-                      <text fg={p().success} width={6} textAlign="right">
-                        -{model.discountPercent} %
+                      <text fg={p().success} width={8} textAlign="right">
+                        -{model.discountPercent}%
                       </text>
                       <text fg={p().text} width={10} textAlign="right">
                         {formatUsd(model.promptPerMillionUsd)}
@@ -498,11 +498,11 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
   return (
     <box flexDirection="column" marginTop={1}>
       <box flexDirection="row" justifyContent="space-between" alignItems="center">
-        <text fg={p().accent}>Orchestrateur de modèles</text>
+        <text fg={p().accent}>Model orchestrator</text>
         <Show when={orchestrator()}>
           {(state) => (
             <text fg={state().enabled ? p().success : p().faint}>
-              {state().enabled ? `activé · mode ${state().mode}` : `désactivé · aperçu mode ${state().mode}`}
+              {state().enabled ? `enabled · mode ${state().mode}` : `disabled · preview mode ${state().mode}`}
             </text>
           )}
         </Show>
@@ -511,7 +511,7 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
         when={orchestrator()}
         fallback={
           <text fg={p().muted} wrapMode="word">
-            Orchestrateur indisponible : le plugin serveur n'a pas fourni ses routes.
+            Orchestrator unavailable: the server plugin did not provide its routes.
           </text>
         }
       >
@@ -520,11 +520,11 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
             <text fg={p().muted} wrapMode="word">
               {state().enabled
                 ? state().mode === "promo"
-                  ? "Bascule automatique par requête vers le modèle en promotion le moins cher éligible."
-                  : "Bascule automatique par requête vers le modèle le moins cher éligible (prix promo appliqué)."
-                : "Bascule automatique désactivée : les routes ci-dessous sont une prévisualisation."}{" "}
-              Fournisseur : {state().providerID}
-              {forcedCount() > 0 ? ` · ${forcedCount()} route(s) forcée(s) ★` : ""}
+                  ? "Automatically switches each request to the cheapest eligible model on promotion."
+                  : "Automatically switches each request to the cheapest eligible model (promo prices applied)."
+                : "Automatic switching disabled: the routes below are a preview."}{" "}
+              Provider: {state().providerID}
+              {forcedCount() > 0 ? ` · ${forcedCount()} forced route(s) ★` : ""}
             </text>
             <Show when={chosen()}>
               {(choice) => {
@@ -538,14 +538,14 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
                     paddingLeft={1}
                   >
                     <text fg={p().faint}>
-                      MODÈLE CHOISI PAR L'ORCHESTRATEUR · {ORCHESTRATOR_TASK_LABELS[choice().task].toUpperCase()}
-                      {choice().source === "preview" ? " (ROUTE PAR DÉFAUT)" : ""}
+                      MODEL CHOSEN BY THE ORCHESTRATOR · {ORCHESTRATOR_TASK_LABELS[choice().task].toUpperCase()}
+                      {choice().source === "preview" ? " (DEFAULT ROUTE)" : ""}
                     </text>
                     <Show
                       when={!unavailable()}
                       fallback={
                         <text fg={p().warning} wrapMode="word">
-                          Aucun modèle éligible pour cette tâche
+                          No eligible model for this task
                         </text>
                       }
                     >
@@ -556,8 +556,8 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
                           : ""}
                       </text>
                       <text fg={p().muted} wrapMode="word">
-                        {choice().promo ? `promo -${formatDiscount(choice().discountPercent)} %` : "hors promo"}
-                        {" · "}coût estimé {formatUsd(choice().estimatedCostUsd)} / requête
+                        {choice().promo ? `promo -${formatDiscount(choice().discountPercent)}%` : "off promo"}
+                        {" · "}estimated cost {formatUsd(choice().estimatedCostUsd)} / request
                       </text>
                     </Show>
                   </box>
@@ -575,31 +575,31 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
               when={routes().length > 0}
               fallback={
                 <text fg={p().faint} marginTop={1}>
-                  Aucun modèle éligible pour l'instant (vérifiez les modèles OpenRouter disponibles).
+                  No eligible model right now (check the available OpenRouter models).
                 </text>
               }
             >
               <box marginTop={1} flexDirection="column">
                 <box flexDirection="row" gap={1}>
                   <text fg={p().faint} width={compact() ? 12 : 14}>
-                    Tâche
+                    Task
                   </text>
                   <text fg={p().faint} flexGrow={1}>
-                    Modèle
+                    Model
                   </text>
-                  <text fg={p().faint} width={compact() ? 6 : 7} textAlign="right">
-                    Remise
+                  <text fg={p().faint} width={compact() ? 8 : 8} textAlign="right">
+                    Discount
                   </text>
                   <Show when={!compact()}>
                     <text fg={p().faint} width={10} textAlign="right">
-                      Entrée / M
+                      Input / M
                     </text>
                     <text fg={p().faint} width={10} textAlign="right">
-                      Sortie / M
+                      Output / M
                     </text>
                   </Show>
-                  <text fg={p().faint} width={compact() ? 10 : 11} textAlign="right">
-                    {compact() ? "Coût" : "Coût / req."}
+                  <text fg={p().faint} width={compact() ? 10 : 12} textAlign="right">
+                    {compact() ? "Cost" : "Cost / req."}
                   </text>
                 </box>
                 <For each={routes()}>
@@ -612,8 +612,8 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
                       <text fg={route.forced ? p().accent : p().text} flexGrow={1} wrapMode="none" truncate>
                         {shortModel(route.modelID, modelWidth())}
                       </text>
-                      <text fg={route.promo ? p().success : p().faint} width={compact() ? 6 : 7} textAlign="right">
-                        {route.promo ? `-${formatDiscount(route.discountPercent)} %` : "—"}
+                      <text fg={route.promo ? p().success : p().faint} width={8} textAlign="right">
+                        {route.promo ? `-${formatDiscount(route.discountPercent)}%` : "—"}
                       </text>
                       <Show when={!compact()}>
                         <text fg={p().text} width={10} textAlign="right">
@@ -623,7 +623,7 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
                           {formatUsd(route.outputPerMillionUsd)}
                         </text>
                       </Show>
-                      <text fg={p().text} width={compact() ? 10 : 11} textAlign="right">
+                      <text fg={p().text} width={compact() ? 10 : 12} textAlign="right">
                         {formatUsd(route.estimatedCostUsd)}
                       </text>
                     </box>
@@ -634,9 +634,9 @@ function OrchestratorSection(props: { ctx: Context; snapshot: Snapshot; width: n
             <Show when={state().lastDecision}>
               {(decision) => (
                 <text fg={p().faint} marginTop={1} wrapMode="word">
-                  Dernière décision : {ORCHESTRATOR_TASK_LABELS[decision().task]} · {shortModel(decision().fromModelID, 30)} →{" "}
+                  Last decision: {ORCHESTRATOR_TASK_LABELS[decision().task]} · {shortModel(decision().fromModelID, 30)} →{" "}
                   {shortModel(decision().toModelID, 30)}
-                  {decision().changed ? "" : " (inchangé)"} · {formatTime(decision().at)}
+                  {decision().changed ? "" : " (unchanged)"} · {formatTime(decision().at)}
                   {decision().error ? ` · ${decision().error}` : ""}
                 </text>
               )}
@@ -665,10 +665,10 @@ function UsageTable(props: { ctx: Context; rows: TableRow[]; totalCost: number; 
     <box flexDirection="column">
       <box flexDirection="row" gap={1}>
         <text fg={p().faint} flexGrow={1}>
-          Modèle
+          Model
         </text>
         <text fg={p().faint} width={8} textAlign="right">
-          Requêtes
+          Requests
         </text>
         <Show when={!compact()}>
           <text fg={p().faint} width={8} textAlign="right">
@@ -676,11 +676,11 @@ function UsageTable(props: { ctx: Context; rows: TableRow[]; totalCost: number; 
           </text>
         </Show>
         <text fg={p().faint} width={11} textAlign="right">
-          Coût
+          Cost
         </text>
         <Show when={showShare()}>
           <text fg={p().faint} width={7} textAlign="right">
-            Part
+            Share
           </text>
         </Show>
       </box>
@@ -731,12 +731,12 @@ function LocalModelsSection(props: { ctx: Context; snapshot: Snapshot; width: nu
 
   return (
     <box flexDirection="column" marginTop={1}>
-      <text fg={p().accent}>Modèles · OpenCode (local)</text>
+      <text fg={p().accent}>Models · OpenCode (local)</text>
       <text fg={p().muted} wrapMode="word">
-        {formatUsd(local().totals.costUsd)} · {formatNumber(local().totals.requests)} requête(s) ·{" "}
-        {formatTokens(local().totals.totalTokens)} tokens · aujourd'hui {formatUsd(local().periods.today.costUsd)} · ce
-        mois {formatUsd(local().periods.month.costUsd)}
-        {local().since ? ` · depuis le ${formatDate(local().since!)}` : ""}
+        {formatUsd(local().totals.costUsd)} · {formatNumber(local().totals.requests)} request(s) ·{" "}
+        {formatTokens(local().totals.totalTokens)} tokens · today {formatUsd(local().periods.today.costUsd)} · this
+        month {formatUsd(local().periods.month.costUsd)}
+        {local().since ? ` · since ${formatDate(local().since!)}` : ""}
       </text>
       <Show when={showBackfill()}>
         <text fg={p().info} wrapMode="word">
@@ -747,8 +747,7 @@ function LocalModelsSection(props: { ctx: Context; snapshot: Snapshot; width: nu
         when={rows().length > 0}
         fallback={
           <text fg={p().faint} marginTop={1}>
-            Aucun usage OpenRouter local enregistré pour l'instant. Les prochains appels aux modèles OpenRouter seront
-            comptabilisés ici.
+            No local OpenRouter usage recorded yet. Upcoming OpenRouter model calls will be counted here.
           </text>
         }
       >
@@ -757,7 +756,7 @@ function LocalModelsSection(props: { ctx: Context; snapshot: Snapshot; width: nu
         </box>
         <Show when={hidden() > 0}>
           <text fg={p().faint}>
-            … et {hidden()} autre(s) modèle(s). Voir l'outil openrouter_usage pour la liste complète.
+            … and {hidden()} more model(s). See the openrouter_usage tool for the full list.
           </text>
         </Show>
       </Show>
@@ -779,7 +778,7 @@ function AccountModelsSection(props: { ctx: Context; snapshot: Snapshot; width: 
 
   return (
     <box flexDirection="column" marginTop={1}>
-      <text fg={p().accent}>Modèles · Compte OpenRouter (mois en cours, UTC)</text>
+      <text fg={p().accent}>Models · OpenRouter account (current month, UTC)</text>
       <Show
         when={usage()}
         fallback={
@@ -791,15 +790,15 @@ function AccountModelsSection(props: { ctx: Context; snapshot: Snapshot; width: 
         {(data) => (
           <>
             <text fg={p().muted} wrapMode="word">
-              {formatUsd(data().totals.costUsd)} · {formatNumber(data().totals.requests)} requête(s) ·{" "}
+              {formatUsd(data().totals.costUsd)} · {formatNumber(data().totals.requests)} request(s) ·{" "}
               {formatTokens(data().totals.tokens)} tokens
-              {data().totals.byokUsd > 0 ? ` · dont ${formatUsd(data().totals.byokUsd)} BYOK` : ""}
+              {data().totals.byokUsd > 0 ? ` · including ${formatUsd(data().totals.byokUsd)} BYOK` : ""}
             </text>
             <Show
               when={rows().length > 0}
               fallback={
                 <text fg={p().faint} marginTop={1}>
-                  Aucune dépense enregistrée sur le compte pour cette période.
+                  No account spend recorded for this period.
                 </text>
               }
             >
@@ -808,11 +807,11 @@ function AccountModelsSection(props: { ctx: Context; snapshot: Snapshot; width: 
               </box>
               <Show when={hidden() > 0}>
                 <text fg={p().faint}>
-                  … et {hidden()} autre(s) modèle(s). Voir l'outil openrouter_usage pour la liste complète.
+                  … and {hidden()} more model(s). See the openrouter_usage tool for the full list.
                 </text>
               </Show>
               <Show when={data().truncated}>
-                <text fg={p().warning}>⚠ Réponse analytique tronquée par OpenRouter.</text>
+                <text fg={p().warning}>⚠ Analytics response truncated by OpenRouter.</text>
               </Show>
             </Show>
           </>
@@ -840,11 +839,11 @@ function Banners(props: { ctx: Context; state: TuiViewState; snapshot: Snapshot 
       <Show when={noKey()}>
         <box border={["left"]} borderColor={p().warning} paddingLeft={1} flexDirection="column">
           <text fg={p().warning} wrapMode="word">
-            Aucune clé OpenRouter détectée.
+            No OpenRouter key detected.
           </text>
           <text fg={p().muted} wrapMode="word">
-            Configurez le provider OpenRouter dans OpenCode, ou définissez OPENROUTER_API_KEY (et éventuellement
-            OPENROUTER_MANAGEMENT_KEY pour le solde du compte et l'usage par modèle côté compte).
+            Configure the OpenRouter provider in OpenCode, or set OPENROUTER_API_KEY (and optionally
+            OPENROUTER_MANAGEMENT_KEY for account balance and account per-model usage).
           </text>
         </box>
       </Show>
@@ -885,16 +884,16 @@ export function DashboardPanel(props: {
       <box flexDirection="row" justifyContent="space-between" alignItems="center" flexShrink={0}>
         <box flexDirection="row" gap={1}>
           <text fg={p().accent}>◆ OpenRouter</text>
-          <text fg={p().muted}>crédit & usage</text>
+          <text fg={p().muted}>credit & usage</text>
         </box>
         <text fg={p().faint}>
           {props.state.refreshing
-            ? "actualisation…"
+            ? "refreshing…"
             : props.state.snapshot?.fetchedOkAt
-              ? `actualisé ${formatRelativeTime(props.state.snapshot.fetchedOkAt)}`
+              ? `refreshed ${formatRelativeTime(props.state.snapshot.fetchedOkAt)}`
               : props.state.loading
-                ? "chargement…"
-                : "jamais actualisé"}
+                ? "loading…"
+                : "never refreshed"}
         </text>
       </box>
 
@@ -904,14 +903,14 @@ export function DashboardPanel(props: {
           <box flexDirection="column" flexGrow={1} paddingTop={1}>
             <Show
               when={props.state.error}
-              fallback={<text fg={p().muted}>Chargement des données OpenRouter…</text>}
+              fallback={<text fg={p().muted}>Loading OpenRouter data…</text>}
             >
               {(error) => (
                 <box flexDirection="column" gap={1}>
                   <text fg={p().error} wrapMode="word">
                     {error()}
                   </text>
-                  <text fg={p().muted}>Appuyez sur r pour réessayer.</text>
+                  <text fg={p().muted}>Press r to retry.</text>
                 </box>
               )}
             </Show>
@@ -934,15 +933,15 @@ export function DashboardPanel(props: {
               <AccountModelsSection ctx={props.ctx} snapshot={snapshot()} width={props.panel.width} />
               <box flexDirection="column" marginTop={1} gap={0}>
                 <text fg={p().faint} wrapMode="word">
-                  Source : {snapshot().source.baseUrl} · {keyOriginLabel(snapshot().source.keyOrigin)}
-                  {snapshot().source.hasManagementKey ? " · clé de gestion configurée" : ""}
+                  Source: {snapshot().source.baseUrl} · {keyOriginLabel(snapshot().source.keyOrigin)}
+                  {snapshot().source.hasManagementKey ? " · management key configured" : ""}
                 </text>
                 <text fg={p().faint} wrapMode="word">
                   {snapshot().fetchedOkAt
-                    ? `Dernière actualisation : ${formatDateTime(snapshot().fetchedOkAt!)} · ${backfillLabel(
+                    ? `Last refresh: ${formatDateTime(snapshot().fetchedOkAt!)} · ${backfillLabel(
                         snapshot().local.backfill,
                       )}`
-                    : `Aucune actualisation réussie · ${backfillLabel(snapshot().local.backfill)}`}
+                    : `No successful refresh yet · ${backfillLabel(snapshot().local.backfill)}`}
                 </text>
               </box>
             </box>
@@ -951,7 +950,7 @@ export function DashboardPanel(props: {
       </Show>
 
       <box flexDirection="row" justifyContent="space-between" flexShrink={0}>
-        <text fg={p().faint}>[r] actualiser · [f] plein écran · Échap fermer</text>
+        <text fg={p().faint}>[r] refresh · [f] fullscreen · Esc close</text>
       </box>
     </box>
   )

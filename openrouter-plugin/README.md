@@ -1,112 +1,112 @@
 # opencode-openrouter-credits
 
-Plugin OpenCode V2 pour suivre **le crédit OpenRouter restant**, **le crédit en cours / consommé** et **l'usage par modèle** directement dans le terminal et via des outils pour l'agent — avec un **orchestrateur de modèles** qui bascule automatiquement vers le modèle le moins cher par tâche, en priorité parmi les promotions en cours.
+OpenCode V2 plugin to track **remaining OpenRouter credit**, **current / consumed credit** and **per-model usage** directly in the terminal and through agent tools — with a **model orchestrator** that automatically switches to the cheapest model per task, preferring models currently on promotion.
 
-- **Serveur** : interroge l'API OpenRouter (`/key`, `/credits`, `/analytics/query`), écoute les événements d'OpenCode et conserve un registre local d'usage par message.
-- **Orchestrateur** : classe chaque requête (rapide, code, raisonnement, rédaction, traduction, résumé, vision) et remplace le modèle OpenRouter au moment de la requête par le moins cher éligible. Mode `promo` (défaut) : la promo la moins chère, avec repli sur le moins cher hors promo. Mode `eco` : le moins cher tous modèles confondus, prix promo appliqués.
-- **TUI** : carte dans la barre latérale, indicateur dans le pied de page d'accueil, panneau `/openrouter` complet et commandes de palette (dont activation/désactivation de l'orchestrateur et bascule promo/éco).
-- **Outils agent** : `openrouter_balance`, `openrouter_usage`, `openrouter_promos` et `openrouter_orchestrator`.
-- **Promotions** : liste des 5 meilleurs modèles en promo (remise, prix remisés par million de tokens, popularité), dans le panneau et via l'outil agent.
-- **RPC** : contrat `openrouter-credits` (`snapshot`, `configureOrchestrator`, événement `updated`) pour les autres clients ou plugins.
+- **Server**: queries the OpenRouter API (`/key`, `/credits`, `/analytics/query`), listens to OpenCode events and keeps a local per-message usage ledger.
+- **Orchestrator**: classifies each request (quick, code, reasoning, writing, translation, summarization, vision) and replaces the OpenRouter model at request time with the cheapest eligible one. `promo` mode (default): the cheapest promotional model, falling back to the cheapest non-promo model. `eco` mode: the cheapest across all models, with promo prices applied.
+- **TUI**: sidebar card, home footer status, full `/openrouter` panel and palette commands (including enabling/disabling the orchestrator and toggling promo/eco mode).
+- **Agent tools**: `openrouter_balance`, `openrouter_usage`, `openrouter_promos` and `openrouter_orchestrator`.
+- **Promotions**: list of the top 5 promotional models (discount, discounted price per million tokens, popularity), in the panel and through the agent tool.
+- **RPC**: `openrouter-credits` contract (`snapshot`, `configureOrchestrator`, `updated` event) for other clients or plugins.
 
-## Aperçu du panneau
+## Panel preview
 
-![Panneau OpenRouter — crédit, orchestrateur, promotions et usage par modèle](../screenshots/openrouter-dashboard.png)
+![OpenRouter panel — credit, orchestrator, promotions and per-model usage](../screenshots/openrouter-dashboard.png)
 
 ```text
-  ◆ OpenRouter crédit & usage                              actualisé à l'instant
+  ◆ OpenRouter credit & usage                                refreshed just now
 
-  CRÉDIT EN COURS
+  CURRENT CREDIT
 
   ┌───────────────────────────┐ ┌───────────────────────────┐ ┌───────────────────────────┐
-  │ CRÉDIT RESTANT            │ │ CRÉDIT CONSOMMÉ           │ │ CE MOIS (CLÉ)             │
-  │ 15,48 $                   │ │ 4,52 $                    │ │ 3,41 $                    │
-  │ Compte OpenRouter         │ │ sur 20,00 $ achetés       │ │ auj. 0,15 $ · sem. 0,19 $ │
+  │ REMAINING CREDIT          │ │ CONSUMED CREDIT           │ │ THIS MONTH (KEY)          │
+  │ 15.48 $                   │ │ 4.52 $                    │ │ 3.41 $                    │
+  │ OpenRouter account        │ │ of 20.00 $ purchased      │ │ today 0.15 $ · wk 0.19 $  │
   └───────────────────────────┘ └───────────────────────────┘ └───────────────────────────┘
 
-   Compte : 20,00 $ achetés · 4,52 $ consommés
-   Clé sk-or-v1-a29...fee : plafond 26,32 $ / 30,00 $ (reset monthly) · auj. 0,15 $ · ...
+   Account: 20.00 $ purchased · 4.52 $ consumed
+   Key sk-or-v1-a29...fee: cap 26.32 $ / 30.00 $ (resets monthly) · today 0.15 $ · ...
 
-  Orchestrateur de modèles                                    activé · mode promo
-  Bascule automatique par requête vers le modèle en promotion le moins cher éligible.
-  Fournisseur : openrouter
+  Model orchestrator                                         enabled · mode promo
+  Automatically switches each request to the cheapest eligible model on promotion.
+  Provider: openrouter
 
-  │ MODÈLE CHOISI PAR L'ORCHESTRATEUR · CODE
+  │ MODEL CHOSEN BY THE ORCHESTRATOR · CODE
   │ ~deepseek/deepseek-flash-latest — DeepSeek: Flash Latest
-  │ promo -70 % · coût estimé 0,0006 $ / requête
+  │ promo -70% · estimated cost 0.0006 $ / request
 
-  Tâche          Modèle                            Remise Entrée / M Sortie / M Coût / req.
-  Rapide         upstage/solar-mini-4-5            -70 %    0,030 $     0,12 $  0,000083 $
-  Code           ~deepseek/deepseek-flash-latest   -70 %    0,045 $     0,18 $    0,0006 $
-  Raisonnement   upstage/solar-pro-4-contributor   -70 %    0,090 $     0,36 $    0,0012 $
-  Rédaction      tencent/hy4.1-flash               -50 %    0,035 $     0,14 $    0,0002 $
-  Traduction     tencent/hy4.1-flash               -50 %    0,035 $     0,14 $    0,0002 $
-  Résumé         ~deepseek/deepseek-v4-flash-latest -70 %   0,13 $      0,40 $    0,0013 $
-  Vision         mistralai/mistral-5-flash         -50 %    0,084 $     0,24 $    0,0004 $
+  Task          Model                              Discount Input / M Output / M Cost / req.
+  Quick         upstage/solar-mini-4-5            -70%     0.030 $   0.12 $     0.000083 $
+  Code          ~deepseek/deepseek-flash-latest   -70%     0.045 $   0.18 $     0.0006 $
+  Reasoning     upstage/solar-pro-4-contributor   -70%     0.090 $   0.36 $     0.0012 $
+  Writing       tencent/hy4.1-flash                -50%     0.035 $   0.14 $     0.0002 $
+  Translation   tencent/hy4.1-flash                -50%     0.035 $   0.14 $     0.0002 $
+  Summarization ~deepseek/deepseek-v4-flash-latest -70%    0.13 $    0.40 $     0.0013 $
+  Vision        mistralai/mistral-5-flash          -50%     0.084 $   0.24 $     0.0004 $
 
-  Dernière décision : Code · openai/gpt-6.3-astra → deepseek-flash-latest · 17:44:30
+  Last decision: Code · openai/gpt-6.3-astra → deepseek-flash-latest · 5:44:30 PM
 
-  Modèles en promotion
-  37 modèle(s) en promotion · top 5 par remise · prix en USD par million de tokens
+  Models on promotion
+  37 model(s) on promotion · top 5 by discount · prices in USD per million tokens
 
-  Modèle                                    Remise   Entrée / M   Sortie / M   Requêtes
-  upstage/solar-mini-4-5                     -70 %      0,030 $      0,12 $    258,4 M
-  ~deepseek/deepseek-flash-latest            -70 %      0,045 $      0,18 $     37,3 M
-  tencent/hy4.1-flash                        -50 %      0,035 $      0,14 $    206,6 M
+  Model                                    Discount  Input / M  Output / M  Requests
+  upstage/solar-mini-4-5                     -70%     0.030 $    0.12 $      258.4M
+  ~deepseek/deepseek-flash-latest            -70%     0.045 $    0.18 $      37.3M
+  tencent/hy4.1-flash                        -50%     0.035 $    0.14 $      206.6M
 
-  Modèles · OpenCode (local)
-  1,50 $ · 3 requête(s) · 2,4 k tokens · aujourd'hui 0,50 $ · ce mois 1,50 $ · depuis le 01 déc. 2026
+  Models · OpenCode (local)
+  1.50 $ · 3 request(s) · 2.4K tokens · today 0.50 $ · this month 1.50 $ · since Dec 01, 2026
 
-  Modèle                                  Requêtes   Tokens      Coût    Part
-  openai/gpt-6.3-astra                          2      2 k    1,20 $    80 %
-  deepseek/deepseek-v4.1-flash-1214             1      400    0,30 $    20 %
+  Model                                  Requests   Tokens      Cost    Share
+  openai/gpt-6.3-astra                          2     2K       1.20 $    80%
+  deepseek/deepseek-v4.1-flash-1214             1     400      0.30 $    20%
 
-  Modèles · Compte OpenRouter (mois en cours, UTC)
+  Models · OpenRouter account (current month, UTC)
   ...
 
-  [r] actualiser · [f] plein écran · Échap fermer
+  [r] refresh · [f] fullscreen · Esc close
 ```
 
-Barre latérale :
+Sidebar:
 
 ```text
 ──────────────────────────────────────────
- ◆ OpenRouter                 à l'instant
- Crédit restant                   15,48 $
- Crédit consommé                   4,52 $
- Ce mois                           3,41 $
+ ◆ OpenRouter                 just now
+ Remaining credit                 15.48 $
+ Consumed credit                   4.52 $
+ This month                        3.41 $
 
- MODÈLE CHOISI · CODE
- deepseek-flash-latest              -70 %
+ MODEL CHOSEN · CODE
+ deepseek-flash-latest              -70%
 
- MODÈLES · OPENCODE
- openai/gpt-6.3-astra              1,20 $
- deepseek-v4.1-flash-1…            0,30 $
+ MODELS · OPENCODE
+ openai/gpt-6.3-astra             1.20 $
+ deepseek-v4.1-flash-1…           0.30 $
 
- /openrouter · r actualiser
+ /openrouter · r refresh
 ```
 
 ## Installation
 
-Le plugin est un plugin local OpenCode V2 (OpenCode `2.7+`). Ajoutez son dossier dans `plugins` de `opencode.json(c)` (global ou projet) :
+The plugin is a local OpenCode V2 plugin (OpenCode `2.7+`). Add its folder to `plugins` in `opencode.json(c)` (global or project):
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
-    "C:/chemin/vers/openrouter-plugin"
+    "C:/path/to/openrouter-plugin"
   ]
 }
 ```
 
-Ou sous forme d'objet avec options :
+Or as an object with options:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
     {
-      "package": "C:/chemin/vers/openrouter-plugin",
+      "package": "C:/path/to/openrouter-plugin",
       "options": {
         "refreshInterval": 60,
         "backfillSessions": 50,
@@ -117,13 +117,13 @@ Ou sous forme d'objet avec options :
 }
 ```
 
-> Les tableaux `plugins` des différents fichiers de configuration sont fusionnés : si vous avez déjà des plugins, ajoutez simplement cette entrée sans supprimer les autres. La configuration est rechargée à chaud, aucun redémarrage n'est nécessaire.
+> The `plugins` arrays from different config files are merged: if you already have plugins, just add this entry without removing the others. Configuration is hot-reloaded, no restart is required.
 
-Alternative : copiez ce dossier dans `.opencode/plugins/openrouter-credits/` (ou `~/.config/opencode/plugins/openrouter-credits/`) pour qu'OpenCode le découvre automatiquement.
+Alternatively: copy this folder to `.opencode/plugins/openrouter-credits/` (or `~/.config/opencode/plugins/openrouter-credits/`) so OpenCode discovers it automatically.
 
-### Clé API : zéro configuration
+### API key: zero configuration
 
-Par défaut, le plugin récupère automatiquement la clé du provider OpenCode dont l'identifiant est `openrouter` (ou dont l'URL de base pointe vers `openrouter.ai`), comme celui-ci :
+By default, the plugin automatically picks up the key from the OpenCode provider whose id is `openrouter` (or whose base URL points to `openrouter.ai`), such as:
 
 ```jsonc
 {
@@ -139,75 +139,75 @@ Par défaut, le plugin récupère automatiquement la clé du provider OpenCode d
 }
 ```
 
-Ordre de recherche de la clé d'inférence : `options.apiKey` → variable `OPENROUTER_API_KEY` → provider OpenCode.
+Inference key lookup order: `options.apiKey` → `OPENROUTER_API_KEY` environment variable → OpenCode provider.
 
-Pour le **solde du compte** et l'**usage par modèle côté compte**, une clé de gestion est nécessaire côté OpenRouter :
+For the **account balance** and **account-side per-model usage**, a management key is required on OpenRouter:
 
 ```sh
 export OPENROUTER_MANAGEMENT_KEY="sk-or-v1-..."
 ```
 
-ou dans les options : `"managementKey": "sk-or-v1-..."`.
+or in options: `"managementKey": "sk-or-v1-..."`.
 
-Sans clé de gestion, le plugin essaie quand même `/credits` avec la clé d'inférence (cela fonctionne sur les comptes personnels et certaines clés admin) et affiche le plafond de la clé en repli. L'analytique par modèle du compte, elle, exige une clé de gestion.
+Without a management key, the plugin still tries `/credits` with the inference key (this works on personal accounts and some admin keys) and displays the key cap as a fallback. Account per-model analytics, however, requires a management key.
 
 ## Options
 
-| Option | Type | Défaut | Rôle |
+| Option | Type | Default | Purpose |
 | --- | --- | --- | --- |
-| `apiKey` | `string` | auto | Clé d'inférence OpenRouter. Prioritaire sur l'environnement et le provider. |
-| `managementKey` | `string` | `OPENROUTER_MANAGEMENT_KEY` | Clé de gestion pour `/credits` et `/analytics/query`. |
-| `baseUrl` | `string` | URL du provider ou `https://openrouter.ai/api/v1` | Racine de l'API OpenRouter. |
-| `refreshInterval` | `number` (secondes) | `60` | Intervalle de rafraîchissement distant. Minimum `15`. |
-| `providers` | `string[]` ou `"a,b"` | `["openrouter"]` | Fournisseurs OpenCode dont l'usage local est suivi. Le provider OpenRouter détecté est ajouté automatiquement. |
-| `backfill` | `boolean` | `true` | Importe une seule fois l'historique des sessions OpenCode récentes. |
-| `backfillSessions` | `number` | `50` | Nombre maximal de sessions récentes scannées lors de l'import (0 à 500). |
-| `analytics` | `boolean` | `true` | Interroge `/analytics/query` quand une clé de gestion est disponible. |
-| `promos` | `boolean` | `true` | Charge la liste des modèles en promotion depuis le catalogue public OpenRouter (sans clé). |
-| `orchestrator` | `boolean` \| `"promo"` \| `"eco"` \| objet | `{ enabled: true, mode: "promo", applyTo: ["primary", "compaction", "title", "generate"], routes: {} }` | Orchestrateur de modèles : bascule automatique par requête vers le modèle le moins cher (voir la section dédiée). `false` désactive tout routage. |
-| `lowBalanceThreshold` | `number` (USD) | `5` | Seuil de l'alerte TUI « crédit faible ». `0` désactive l'alerte. |
+| `apiKey` | `string` | auto | OpenRouter inference key. Takes precedence over the environment and provider. |
+| `managementKey` | `string` | `OPENROUTER_MANAGEMENT_KEY` | Management key for `/credits` and `/analytics/query`. |
+| `baseUrl` | `string` | provider URL or `https://openrouter.ai/api/v1` | OpenRouter API root. |
+| `refreshInterval` | `number` (seconds) | `60` | Remote refresh interval. Minimum `15`. |
+| `providers` | `string[]` or `"a,b"` | `["openrouter"]` | OpenCode providers whose local usage is tracked. The detected OpenRouter provider is added automatically. |
+| `backfill` | `boolean` | `true` | One-time import of recent OpenCode session history. |
+| `backfillSessions` | `number` | `50` | Maximum number of recent sessions scanned during the import (0 to 500). |
+| `analytics` | `boolean` | `true` | Query `/analytics/query` when a management key is available. |
+| `promos` | `boolean` | `true` | Load the list of promotional models from the public OpenRouter catalog (no key needed). |
+| `orchestrator` | `boolean` \| `"promo"` \| `"eco"` \| object | `{ enabled: true, mode: "promo", applyTo: ["primary", "compaction", "title", "generate"], routes: {} }` | Model orchestrator: automatically switches each request to the cheapest model (see the dedicated section). `false` disables all routing. |
+| `lowBalanceThreshold` | `number` (USD) | `5` | TUI "low credit" warning threshold. `0` disables the warning. |
 
-## Utilisation
+## Usage
 
-### Dans le TUI
+### In the TUI
 
-- **`/openrouter`** (alias `/credits`, `/solde`) : ouvre le panneau « OpenRouter : crédit & usage » dans la session courante. Sur l'écran d'accueil (sans session), affiche le même résumé dans une boîte de dialogue.
-- **Palette de commandes** : « OpenRouter : crédit & usage », « OpenRouter : actualiser le crédit », « OpenRouter : orchestrateur activer / désactiver » et « OpenRouter : orchestrateur mode promo / éco ».
-- **Touches du panneau** : `r` actualiser, `f` plein écran, `Échap` fermer (géré par le plugin via `ui.panel.close()`).
-- **Orchestrateur de modèles** : le panneau et la barre latérale affichent le **modèle choisi par l'orchestrateur** (identifiant et nom lisible, tâche, remise, coût estimé), avec la mention `(route par défaut)` avant la première requête. Le panneau ajoute l'état (activé/désactivé, mode `promo` ou `eco`, fournisseur), la table des routes par tâche (modèle, remise, prix d'entrée/sortie effectifs, coût estimé par requête, `★` pour une route forcée) et la dernière décision de basculement.
-- **Modèles en promotion** : le panneau affiche le top 5 des modèles en promo (remise, prix d'entrée et de sortie par million de tokens, requêtes récentes). Tri par remise décroissante, départagé par la popularité ; les modèles en promo étant peu nombreux, tout est rafraîchi au plus toutes les 5 minutes.
-- **Barre latérale** : crédit restant, crédit consommé, dépense du mois et top 3 des modèles.
-- **Pied de page d'accueil** : `OR 15,48 $`.
-- **Alerte** : toast unique quand le crédit restant passe sous `lowBalanceThreshold` (se réarme après une recharge).
+- **`/openrouter`** (aliases `/credits`, `/solde`): opens the "OpenRouter: credit & usage" panel in the current session. On the home screen (no session), shows the same summary in a dialog.
+- **Command palette**: "OpenRouter: credit & usage", "OpenRouter: refresh credit", "OpenRouter: orchestrator enable / disable" and "OpenRouter: orchestrator promo / eco mode".
+- **Panel keys**: `r` refresh, `f` fullscreen, `Esc` close (handled by the plugin via `ui.panel.close()`).
+- **Model orchestrator**: the panel and sidebar show the **model chosen by the orchestrator** (id and readable name, task, discount, estimated cost), with a `(default route)` note before the first request. The panel also shows the state (enabled/disabled, `promo` or `eco` mode, provider), the per-task routing table (model, discount, effective input/output price, estimated cost per request, `★` for a forced route) and the last routing decision.
+- **Models on promotion**: the panel shows the top 5 promotional models (discount, input and output price per million tokens, recent requests). Sorted by descending discount, ties broken by popularity; promotional models change slowly, so everything is refreshed at most every 5 minutes.
+- **Sidebar**: remaining credit, consumed credit, monthly spend and top 3 models.
+- **Home footer**: `OR 15.48 $`.
+- **Warning**: single toast when remaining credit drops below `lowBalanceThreshold` (re-armed after a top-up).
 
-### Outils pour l'agent
+### Agent tools
 
-L'agent peut appeler :
+The agent can call:
 
-- **`openrouter_balance`** (`{ "refresh"?: boolean }`) : crédit restant, crédit consommé, plafond de la clé, dépenses journalière/hebdomadaire/mensuelle, suivi local.
-- **`openrouter_usage`** (`{ "refresh"?: boolean, "source"?: "local" | "account" | "both", "limit"?: 1..100 }`) : usage par modèle.
-- **`openrouter_promos`** (`{ "refresh"?: boolean, "sort"?: "discount" | "popularity", "limit"?: 1..50 }`) : modèles en promotion, 5 par défaut. `sort: "discount"` (défaut) classe par remise la plus forte puis par popularité ; `sort: "popularity"` classe les modèles en promo les plus utilisés en premier.
-- **`openrouter_orchestrator`** (`{ "refresh"?: boolean, "prompt"?: string, "task"?: "quick" | "code" | "reasoning" | "writing" | "translation" | "summarization" | "vision", "mode"?: "promo" | "eco", "apply"?: boolean }`) : sans `prompt` ni `task`, affiche la table de routage complète. Avec `prompt` ou `task`, classe la tâche et recommande le modèle le moins cher avec prix effectif, coût estimé et alternatives ; `mode` permet de prévisualiser l'autre mode sans le changer. `apply: true` bascule en plus le modèle sélectionné de la session courante sur cette route (sans `prompt`/`task`, applique la route `quick`).
+- **`openrouter_balance`** (`{ "refresh"?: boolean }`): remaining credit, consumed credit, key cap, daily/weekly/monthly spend, local tracking.
+- **`openrouter_usage`** (`{ "refresh"?: boolean, "source"?: "local" | "account" | "both", "limit"?: 1..100 }`): per-model usage.
+- **`openrouter_promos`** (`{ "refresh"?: boolean, "sort"?: "discount" | "popularity", "limit"?: 1..50 }`): promotional models, 5 by default. `sort: "discount"` (default) ranks by largest discount then popularity; `sort: "popularity"` ranks the most-used promotional models first.
+- **`openrouter_orchestrator`** (`{ "refresh"?: boolean, "prompt"?: string, "task"?: "quick" | "code" | "reasoning" | "writing" | "translation" | "summarization" | "vision", "mode"?: "promo" | "eco", "apply"?: boolean }`): without `prompt` or `task`, shows the full routing table. With `prompt` or `task`, classifies the task and recommends the cheapest model with effective price, estimated cost and alternatives; `mode` previews the other mode without changing it. `apply: true` additionally switches the current session's selected model to that route (without `prompt`/`task`, applies the `quick` route).
 
-Exemples de demandes :
+Example requests:
 
 ```text
-Combien me reste-t-il de crédit OpenRouter ?
-Quel modèle OpenRouter m'a coûté le plus cher ce mois-ci ?
-Actualise mon solde OpenRouter et détaille l'usage par modèle.
-Quelles sont les 5 meilleures promos de modèles OpenRouter en ce moment ?
-Quel modèle le moins cher devrais-je utiliser pour résumer ce document ?
-Affiche la table de routage de l'orchestrateur et explique pourquoi le code part sur ce modèle.
-Passe l'orchestrateur en mode éco et désactive-le.
+How much OpenRouter credit do I have left?
+Which OpenRouter model cost me the most this month?
+Refresh my OpenRouter balance and break down usage per model.
+What are the 5 best OpenRouter model deals right now?
+Which cheapest model should I use to summarize this document?
+Show the orchestrator routing table and explain why code goes to that model.
+Switch the orchestrator to eco mode and disable it.
 ```
 
 ### RPC / HTTP
 
-Le plugin expose le RPC `openrouter-credits` :
+The plugin exposes the `openrouter-credits` RPC:
 
-- méthode `snapshot` : entrée `{ "refresh": false }`, sortie `{ "snapshot": { ... } }` (le snapshot contient l'état `orchestrator` : mode, routes, dernière décision) ;
-- méthode `configureOrchestrator` : entrée `{ "enabled"?: boolean, "mode"?: "promo" | "eco" }`, sortie `{ "snapshot": { ... } }` ; modifie l'orchestrateur à chaud pour la durée de vie du plugin ;
-- événement `updated` : `{ "snapshot": { ... } }`.
+- method `snapshot`: input `{ "refresh": false }`, output `{ "snapshot": { ... } }` (the snapshot contains the `orchestrator` state: mode, routes, last decision);
+- method `configureOrchestrator`: input `{ "enabled"?: boolean, "mode"?: "promo" | "eco" }`, output `{ "snapshot": { ... } }`; changes the orchestrator live for the lifetime of the plugin;
+- event `updated`: `{ "snapshot": { ... } }`.
 
 ```ts
 import { OpenRouterCreditsRpc } from "./src/rpc.ts"
@@ -218,35 +218,35 @@ await rpc.configureOrchestrator({ enabled: true, mode: "promo" })
 const stop = rpc.events.on("updated", (event) => console.log(event.data.snapshot.orchestrator))
 ```
 
-En HTTP : `POST /api/rpc/openrouter-credits/snapshot` avec `{ "input": { "refresh": true } }`, ou `POST /api/rpc/openrouter-credits/configureOrchestrator` avec `{ "input": { "mode": "eco" } }`.
+Over HTTP: `POST /api/rpc/openrouter-credits/snapshot` with `{ "input": { "refresh": true } }`, or `POST /api/rpc/openrouter-credits/configureOrchestrator` with `{ "input": { "mode": "eco" } }`.
 
-## Orchestrateur de modèles (bascule automatique par tâche)
+## Model orchestrator (automatic per-task switching)
 
-L'orchestrateur est **activé par défaut** pour les requêtes servies par le provider OpenRouter (`openrouter`, ou l'identifiant du provider détecté pointant vers OpenRouter). Il ne modifie pas le modèle sélectionné de la session : à chaque requête, il classe la tâche et remplace le modèle utilisé **pour cette requête uniquement** via le hook `experimental.model.resolve` d'OpenCode. Si la session utilise un autre provider (Anthropic, OpenAI, etc.), il ne touche à rien, même si celui-ci est ajouté à l'option `providers` pour le suivi d'usage. `"orchestrator": false` dans les options désactive tout routage.
+The orchestrator is **enabled by default** for requests served by the OpenRouter provider (`openrouter`, or the id of the detected provider pointing to OpenRouter). It does not change the session's selected model: on each request it classifies the task and replaces the model used **for that request only** through OpenCode's `experimental.model.resolve` hook. If the session uses another provider (Anthropic, OpenAI, etc.), it leaves it untouched, even if that provider is added to the `providers` option for usage tracking. `"orchestrator": false` in the options disables all routing.
 
-### Comment il choisit
+### How it chooses
 
-1. **Tâche** : le texte du prompt est classé par mots-clés français/anglais (et par la présence d'une image jointe). Les demandes auxiliaires sont traitées directement : `title` → tâche `quick` avec une sortie minuscule (24 tokens), `compaction` → tâche `summarization` avec ~24 k tokens d'entrée, `generate` → tâche de la session ou `quick`.
-2. **Éligibilité** : seuls les modèles chat actifs du **même provider** que la requête sont candidats. Une requête primaire exige un modèle qui supporte les **outils** (sinon l'agent ne peut pas travailler) ; une image jointe exige l'entrée **image** ; le contexte et la sortie maximale doivent couvrir le budget de la tâche.
-3. **Prix effectif** : le tarif OpenRouter du modèle est remplacé par le **prix promotionnel** du catalogue quand le modèle est en promo (correspondance par slug, alias `~…`, suffixe de date de version), ou par `experimental.promotion` (facteur + date de fin) sinon. Un prix promo n'est jamais supérieur au prix liste.
-4. **Choix** :
-   - **mode `promo` (défaut)** : parmi les modèles éligibles **en promotion**, prend celui dont le **coût estimé est le plus bas** (pas forcément la remise la plus forte : un modèle à -40 % peut être moins cher qu'un modèle à -70 %). S'il n'y a aucune promo éligible, prend le modèle le moins cher hors promo.
-   - **mode `eco`** : prend le modèle le moins cher parmi tous les éligibles, promo appliquée. Un modèle gratuit gagne alors, et une promo n'est jamais ignorée.
-   - Une **route forcée** (`routes[task]`) est prioritaire sur les deux modes ; si le modèle forcé est introuvable ou inéligible (outils, image, contexte), l'orchestrateur revient au choix automatique et l'indique dans la raison.
+1. **Task**: the prompt text is classified by French/English keywords (and by the presence of an attached image). Auxiliary requests are handled directly: `title` → `quick` task with a tiny output (24 tokens), `compaction` → `summarization` task with ~24k input tokens, `generate` → the session's task or `quick`.
+2. **Eligibility**: only active chat models from the **same provider** as the request are candidates. A primary request requires a model that supports **tools** (otherwise the agent cannot work); an attached image requires **image** input; context and max output must cover the task's budget.
+3. **Effective price**: the model's OpenRouter rate is replaced by the catalog's **promotional price** when the model is on promotion (matched by slug, `~…` alias, version date suffix), or by `experimental.promotion` (factor + end date) otherwise. A promo price is never higher than the list price.
+4. **Choice**:
+   - **`promo` mode (default)**: among eligible models **on promotion**, picks the one with the **lowest estimated cost** (not necessarily the biggest discount: a -40% model can be cheaper than a -70% model). If no eligible promo exists, picks the cheapest non-promo model.
+   - **`eco` mode**: picks the cheapest model among all eligible ones, with promo applied. A free model then wins, and a promo is never ignored.
+   - A **forced route** (`routes[task]`) takes precedence over both modes; if the forced model is missing or ineligible (tools, image, context), the orchestrator falls back to automatic selection and says so in the reason.
 
-Le coût estimé est calculé comme `prix entrée × tokens d'entrée typiques + prix sortie × tokens de sortie typiques` (USD par million de tokens). Les tokens du prompt réel (≈ 4 caractères = 1 token) s'ajoutent au budget de base et font évoluer la sortie selon la tâche.
+Estimated cost is computed as `input price × typical input tokens + output price × typical output tokens` (USD per million tokens). The actual prompt tokens (≈ 4 characters = 1 token) are added to the base budget and scale the output depending on the task.
 
-| Tâche | Déclencheurs (exemples) | Entrée / sortie typiques | Contraintes (requête primaire) |
+| Task | Triggers (examples) | Typical input / output | Constraints (primary request) |
 | --- | --- | --- | --- |
-| `quick` (`Rapide`) | question courte sans mot-clé fort, salutation | 1 800 / 250 | outils, contexte ≥ 8 k |
-| `code` | corriger/écrire du code, bug, TypeScript, fonction, bloc de code (triple backtick) | 6 000 / 1 500 | outils, contexte ≥ 32 k |
-| `reasoning` | analyser, comparer, architecture, pourquoi, plan, audit | 5 000 / 2 000 | outils, contexte ≥ 32 k |
-| `writing` | rédiger, email, article, documentation, README | 1 500 / 1 200 | outils, contexte ≥ 8 k |
-| `translation` | traduire, en anglais, `translate`, localisation | 1 000 / 1 000 | outils, contexte ≥ 8 k |
-| `summarization` | résumer, synthèse, `TL;DR`, condenser | 7 000 / 800 | outils, contexte ≥ 32 k |
-| `vision` | image jointe au prompt | 3 000 / 800 | entrée image + outils |
+| `quick` (`Quick`) | short question without a strong keyword, greeting | 1,800 / 250 | tools, context ≥ 8k |
+| `code` | fix/write code, bug, TypeScript, function, code block (triple backtick) | 6,000 / 1,500 | tools, context ≥ 32k |
+| `reasoning` | analyze, compare, architecture, why, plan, audit | 5,000 / 2,000 | tools, context ≥ 32k |
+| `writing` | write, email, article, documentation, README | 1,500 / 1,200 | tools, context ≥ 8k |
+| `translation` | translate, into English, `translate`, localization | 1,000 / 1,000 | tools, context ≥ 8k |
+| `summarization` | summarize, summary, `TL;DR`, condense | 7,000 / 800 | tools, context ≥ 32k |
+| `vision` | image attached to the prompt | 3,000 / 800 | image input + tools |
 
-En pratique, deux modèles promo au profil tarifaire opposé (entrée bon marché / sortie chère contre l'inverse) sont choisis différemment selon la tâche : les tâches à forte sortie (`code`, `reasoning`, `translation`) basculent vers le modèle à sortie bon marché, les tâches à forte entrée (`quick`, `summarization`) vers le modèle à entrée bon marché.
+In practice, two promo models with opposite price profiles (cheap input / expensive output versus the reverse) are chosen differently depending on the task: output-heavy tasks (`code`, `reasoning`, `translation`) switch to the cheap-output model, input-heavy tasks (`quick`, `summarization`) to the cheap-input model.
 
 ### Configuration
 
@@ -255,7 +255,7 @@ En pratique, deux modèles promo au profil tarifaire opposé (entrée bon march�
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
     {
-      "package": "C:/chemin/vers/openrouter-plugin",
+      "package": "C:/path/to/openrouter-plugin",
       "options": {
         "refreshInterval": 60,
         "orchestrator": {
@@ -273,50 +273,50 @@ En pratique, deux modèles promo au profil tarifaire opposé (entrée bon march�
 }
 ```
 
-- `enabled` : `false` conserve le modèle choisi par l'utilisateur (la table de routage reste affichée à titre d'aperçu dans le panneau).
-- `mode` : `"promo"` (défaut) ou `"eco"`.
-- `applyTo` : types de requêtes reroutés parmi `"primary"` (boucle agent), `"compaction"`, `"title"`, `"generate"`.
-- `routes` : force un modèle par tâche (`provider/modelID`, `providerID/modelID` ou `modelID`). Les tâches non listées restent automatiques.
-- Raccourcis acceptés : `"orchestrator": false`, `"orchestrator": true`, `"orchestrator": "eco"` ou `"orchestrator": "promo"`.
+- `enabled`: `false` keeps the model selected by the user (the routing table is still shown as a preview in the panel).
+- `mode`: `"promo"` (default) or `"eco"`.
+- `applyTo`: request kinds that are rerouted among `"primary"` (agent loop), `"compaction"`, `"title"`, `"generate"`.
+- `routes`: forces a model per task (`provider/modelID`, `providerID/modelID` or `modelID`). Tasks not listed remain automatic.
+- Accepted shorthands: `"orchestrator": false`, `"orchestrator": true`, `"orchestrator": "eco"` or `"orchestrator": "promo"`.
 
-Les commandes de palette « OpenRouter : orchestrateur activer / désactiver » et « OpenRouter : orchestrateur mode promo / éco » modifient l'état à chaud (jusqu'au prochain rechargement du plugin) ; pour un réglage permanent, utilisez les options ci-dessus. L'outil `openrouter_orchestrator` avec `apply: true` change le modèle sélectionné de la session (visible dans le sélecteur) ; la bascule automatique par requête continue de s'appliquer aux types de requêtes listés dans `applyTo`.
+The palette commands "OpenRouter: orchestrator enable / disable" and "OpenRouter: orchestrator promo / eco mode" change the state live (until the next plugin reload); for a permanent setting, use the options above. The `openrouter_orchestrator` tool with `apply: true` changes the session's selected model (visible in the model picker); automatic per-request switching still applies to the request kinds listed in `applyTo`.
 
-### Limites de l'orchestrateur
+### Orchestrator limitations
 
-- **Coût, pas qualité** : le choix privilégie le prix. Un petit modèle promo peut donc être choisi pour du code ou du raisonnement ; utilisez `routes` pour imposer un modèle sur les tâches sensibles.
-- **Classification heuristique** : par mots-clés, pas par compréhension sémantique. Un prompt ambigu peut être classé `quick` ; l'outil `openrouter_orchestrator` permet de vérifier la route d'un prompt ou d'une tâche.
-- **Estimation** : les coûts affichés sont des projections par requête typique (tokens d'entrée/sortie supposés), utiles pour comparer les modèles, pas pour prédire la facture exacte.
-- **Modèles gratuits** : ils n'ont pas de remise catalogue et ne sont donc pas dans le pool promo ; en mode `promo` ils ne sont retenus qu'en repli s'il n'existe aucune promo éligible, en mode `eco` ils gagnent.
-- **Périmètre** : seuls les modèles exposés par OpenCode pour le provider OpenRouter sont candidats (y compris les modèles masqués du sélecteur s'ils sont listés). Le hook `experimental.model.resolve` est expérimental (OpenCode 2.7+) : si l'hôte ne le fournit plus, l'erreur s'affiche dans le panneau et le reste du plugin (crédit, usage, promotions) continue de fonctionner.
+- **Cost, not quality**: the choice favors price. A small promo model may therefore be picked for code or reasoning; use `routes` to force a model on sensitive tasks.
+- **Heuristic classification**: based on keywords, not semantic understanding. An ambiguous prompt may be classified as `quick`; the `openrouter_orchestrator` tool lets you check the route for a prompt or a task.
+- **Estimation**: displayed costs are projections for a typical request (assumed input/output tokens), useful for comparing models, not for predicting the exact bill.
+- **Free models**: they have no catalog discount and are therefore not in the promo pool; in `promo` mode they are only kept as a fallback when no eligible promo exists, in `eco` mode they win.
+- **Scope**: only models exposed by OpenCode for the OpenRouter provider are candidates (including models hidden from the picker if they are listed). The `experimental.model.resolve` hook is experimental (OpenCode 2.7+): if the host no longer provides it, the error is shown in the panel and the rest of the plugin (credit, usage, promotions) keeps working.
 
-## D'où viennent les données ?
+## Where does the data come from?
 
-| Donnée | Source | Détail |
+| Data | Source | Detail |
 | --- | --- | --- |
-| Crédit restant / consommé / total du compte | `GET /api/v1/credits` | `restant = total_credits - total_usage`. La clé d'inférence est utilisée si aucune clé de gestion n'est fournie. |
-| Plafond et dépenses de la clé | `GET /api/v1/key` | `limit`, `limit_remaining`, `usage`, `usage_daily`, `usage_weekly`, `usage_monthly`, budget effectif. |
-| Usage par modèle côté compte | `POST /api/v1/analytics/query` | Mois calendaire UTC en cours, groupé par `model` (`total_usage`, `credits_usage`, `byok_usage`, `tokens_total`, `request_count`). Nécessite une clé de gestion. |
-| Usage par modèle dans OpenCode | Événements `session.step.started` / `session.step.ended` / `session.step.failed` | Chaque message assistant est enregistré une fois (clé = identifiant de message) avec son modèle, son coût et ses tokens. |
-| Modèles en promotion | `GET /api/frontend/v1/public/catalog/models/find?discount=true` | Catalogue public du site OpenRouter (page `/models?discount=true`), appelé sans clé sur l'origine de `baseUrl`. Donne la remise (`discount`), les prix remisés, la taille de contexte et les requêtes récentes (`analytics`). Un modèle présent sur plusieurs endpoints en promo est fusionné (meilleure remise, puis prix d'entrée le plus bas). Sert aussi de prix effectif à l'orchestrateur. |
-| Modèles disponibles et tarifs liste | `ctx.model.list()` | Modèles OpenCode du provider OpenRouter : identifiant, nom, contexte, sortie max, support des outils, modalités d'entrée et grille tarifaire (`cost`, éventuellement par palier de contexte). |
-| Tâche de la requête | Hooks de session `prompt` et `experimental.model.resolve` | Le hook `prompt` mémorise le dernier texte et les images jointes par session ; `experimental.model.resolve` classe la tâche, choisit le modèle et remplace `model` pour la requête. Après un rechargement à chaud, le dernier message utilisateur est relu via `ctx.session.context`. |
-| Historique local | `ctx.session.list` + `ctx.session.context` | Import unique des sessions récentes au premier démarrage, dédupliqué avec le suivi temps réel. |
+| Account remaining / consumed / total credit | `GET /api/v1/credits` | `remaining = total_credits - total_usage`. The inference key is used if no management key is provided. |
+| Key cap and spend | `GET /api/v1/key` | `limit`, `limit_remaining`, `usage`, `usage_daily`, `usage_weekly`, `usage_monthly`, effective budget. |
+| Account-side per-model usage | `POST /api/v1/analytics/query` | Current UTC calendar month, grouped by `model` (`total_usage`, `credits_usage`, `byok_usage`, `tokens_total`, `request_count`). Requires a management key. |
+| Per-model usage in OpenCode | `session.step.started` / `session.step.ended` / `session.step.failed` events | Each assistant message is recorded once (key = message id) with its model, cost and tokens. |
+| Models on promotion | `GET /api/frontend/v1/public/catalog/models/find?discount=true` | Public OpenRouter website catalog (the `/models?discount=true` page), called without a key on the origin of `baseUrl`. Provides the discount (`discount`), discounted prices, context size and recent requests (`analytics`). A model appearing on several promotional endpoints is merged (best discount, then lowest input price). Also used as the effective price by the orchestrator. |
+| Available models and list prices | `ctx.model.list()` | OpenCode models of the OpenRouter provider: id, name, context, max output, tool support, input modalities and price grid (`cost`, possibly per context tier). |
+| Request task | `prompt` and `experimental.model.resolve` session hooks | The `prompt` hook remembers the last text and attached images per session; `experimental.model.resolve` classifies the task, picks the model and replaces `model` for the request. After a hot reload, the last user message is re-read via `ctx.session.context`. |
+| Local history | `ctx.session.list` + `ctx.session.context` | One-time import of recent sessions at first start, deduplicated with live tracking. |
 
-Le registre local est stocké dans le stockage du plugin OpenCode sous `step/<id>` et `backfill`. Il survit aux redémarrages et n'enregistre que les providers suivis (`openrouter` par défaut).
+The local ledger is stored in OpenCode plugin storage under `step/<id>` and `backfill`. It survives restarts and only records tracked providers (`openrouter` by default).
 
-## Limites et précisions
+## Limitations and details
 
-- **Devise** : les montants sont en USD, comme l'API OpenRouter.
-- **Clé de gestion** : sans elle, l'usage par modèle du compte n'est pas disponible (OpenRouter renvoie `403`). Le suivi local OpenCode, lui, fonctionne toujours et couvre les modèles OpenRouter utilisés depuis OpenCode.
-- **Périodes** : « aujourd'hui » et « ce mois » utilisent les bornes UTC, comme `usage_monthly` d'OpenRouter.
-- **Import initial** : limité aux `backfillSessions` sessions les plus récentes (50 par défaut). Les appels suivants sont suivis en direct et persistés.
-- **BYOK** : `total_usage` du compte inclut les dépenses BYOK ; `credits_usage` isole la part payée en crédits OpenRouter (affichée dans le rapport `openrouter_usage`).
-- **Clés** : elles ne sont jamais incluses dans les snapshots, les événements RPC, les sorties d'outils ou les logs. Seul le libellé masqué renvoyé par OpenRouter (`sk-or-v1-a29...fee`) peut apparaître.
-- **Tokens locaux** : `totalTokens = input + output + cacheRead + cacheWrite` (les tokens de raisonnement sont déjà compris dans `output`).
-- **Promotions** : le catalogue public des promos est un endpoint non documenté du site OpenRouter (celui de la page `/models?discount=true`) ; il peut changer sans préavis, auquel cas la section affiche l'erreur et le reste du plugin continue de fonctionner. `promos: false` désactive l'appel et l'orchestrateur retombe alors sur les tarifs liste / `experimental.promotion`. Les remises ponctuelles par plage horaire de `/api/v1/models` (`pricing.overrides`) ne sont pas incluses. Pour la liste des promos, « meilleur » = remise la plus forte, départagée par le nombre de requêtes ; pour l'orchestrateur, « meilleur » = coût estimé le plus bas. Les prix affichés sont ceux du catalogue, en USD par million de tokens (entrée / sortie).
-- **Orchestrateur** : le hook `experimental.model.resolve` et le hook `prompt` sont expérimentaux (OpenCode 2.7+) ; l'orchestrateur ne s'applique qu'au provider OpenRouter et qu'aux modèles présents dans `ctx.model.list()`. Il ne remplace jamais le modèle sélectionné de la session (sauf `apply: true` dans l'outil `openrouter_orchestrator`). Voir la section « Limites de l'orchestrateur ».
+- **Currency**: amounts are in USD, like the OpenRouter API.
+- **Management key**: without one, account per-model usage is unavailable (OpenRouter returns `403`). Local OpenCode tracking still works and covers OpenRouter models used from OpenCode.
+- **Periods**: "today" and "this month" use UTC boundaries, like OpenRouter's `usage_monthly`.
+- **Initial import**: limited to the `backfillSessions` most recent sessions (50 by default). Subsequent calls are tracked live and persisted.
+- **BYOK**: account `total_usage` includes BYOK spend; `credits_usage` isolates the part paid in OpenRouter credits (shown in the `openrouter_usage` report).
+- **Keys**: they are never included in snapshots, RPC events, tool outputs or logs. Only the masked label returned by OpenRouter (`sk-or-v1-a29...fee`) can appear.
+- **Local tokens**: `totalTokens = input + output + cacheRead + cacheWrite` (reasoning tokens are already included in `output`).
+- **Promotions**: the public promo catalog is an undocumented OpenRouter website endpoint (the one behind `/models?discount=true`); it may change without notice, in which case the section shows the error and the rest of the plugin keeps working. `promos: false` disables the call and the orchestrator then falls back to list prices / `experimental.promotion`. One-off time-window discounts from `/api/v1/models` (`pricing.overrides`) are not included. For the promos list, "best" = largest discount, ties broken by request count; for the orchestrator, "best" = lowest estimated cost. Displayed prices are catalog prices, in USD per million tokens (input / output).
+- **Orchestrator**: the `experimental.model.resolve` and `prompt` hooks are experimental (OpenCode 2.7+); the orchestrator only applies to the OpenRouter provider and to models present in `ctx.model.list()`. It never replaces the session's selected model (except with `apply: true` in the `openrouter_orchestrator` tool). See the "Orchestrator limitations" section.
 
-## Développement
+## Development
 
 ```sh
 npm install
@@ -326,24 +326,24 @@ bun --preload @opentui/solid/preload test/ui-preview.tsx panel 100 44
 bun --preload @opentui/solid/preload test/ui-preview.tsx sidebar 42 22
 ```
 
-Structure :
+Structure:
 
 ```text
 src/
-  index.ts         Plugin serveur : RPC, outils, hooks d'orchestration, événements, rafraîchissement, import
-  tui.tsx          Plugin TUI : commandes, keymaps, slots, état réactif
-  views.tsx        Composants OpenTUI (panneau, barre latérale, pied de page)
-  orchestrator.ts  Classification des tâches, prix promo effectifs et routage par coût
-  openrouter.ts    Client HTTP OpenRouter et normalisation des réponses
-  ledger.ts        Agrégation locale, extraction des messages, tokens
-  format.ts        Formatage français (USD, tokens, textes des outils)
-  rpc.ts           Contrat RPC partagé
-  types.ts         Types du snapshot et options
+  index.ts         Server plugin: RPC, tools, orchestration hooks, events, refresh, import
+  tui.tsx          TUI plugin: commands, keymaps, slots, reactive state
+  views.tsx        OpenTUI components (panel, sidebar, footer)
+  orchestrator.ts  Task classification, effective promo prices and cost-based routing
+  openrouter.ts    OpenRouter HTTP client and response normalization
+  ledger.ts        Local aggregation, message extraction, tokens
+  format.ts        Formatting helpers (USD, tokens, tool texts)
+  rpc.ts           Shared RPC contract
+  types.ts         Snapshot types and options
 test/
   index.test.ts, ledger.test.ts, openrouter.test.ts, orchestrator.test.ts, format.test.ts, tui.test.tsx
-  ui-preview.tsx   Harnais de rendu OpenTUI
+  ui-preview.tsx   OpenTUI rendering harness
 ```
 
-## Licence
+## License
 
 MIT

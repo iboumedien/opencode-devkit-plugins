@@ -10,22 +10,22 @@ import {
 } from "./types.ts"
 import { ORCHESTRATOR_TASK_LABELS, chosenOrchestratorModel, type RouteModelResult } from "./orchestrator.ts"
 
-const FR_NUMBER = new Intl.NumberFormat("fr-FR")
-const FR_COMPACT = new Intl.NumberFormat("fr-FR", { notation: "compact", maximumFractionDigits: 1 })
-const FR_PERCENT = new Intl.NumberFormat("fr-FR", { style: "percent", maximumFractionDigits: 1 })
-const FR_DECIMAL_CACHE = new Map<number, Intl.NumberFormat>()
+const EN_NUMBER = new Intl.NumberFormat("en-US")
+const EN_COMPACT = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 })
+const EN_PERCENT = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 })
+const EN_DECIMAL_CACHE = new Map<number, Intl.NumberFormat>()
 
 function decimalFormat(digits: number): Intl.NumberFormat {
-  let format = FR_DECIMAL_CACHE.get(digits)
+  let format = EN_DECIMAL_CACHE.get(digits)
   if (!format) {
-    format = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits })
-    FR_DECIMAL_CACHE.set(digits, format)
+    format = new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    EN_DECIMAL_CACHE.set(digits, format)
   }
   return format
 }
 
 function cleanSpaces(value: string): string {
-  // Intl uses narrow no-break spaces in French; terminals and tests are happier with plain spaces.
+  // Some locales use narrow no-break spaces; terminals and tests are happier with plain spaces.
   return value.replace(/[\u00a0\u202f]/g, " ")
 }
 
@@ -46,21 +46,21 @@ export function formatUsdFixed(value: number | null | undefined): string {
 
 export function formatNumber(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—"
-  return cleanSpaces(FR_NUMBER.format(Math.round(value)))
+  return cleanSpaces(EN_NUMBER.format(Math.round(value)))
 }
 
 export function formatTokens(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—"
   if (Math.abs(value) < 1000) return formatNumber(value)
-  return cleanSpaces(FR_COMPACT.format(value))
+  return cleanSpaces(EN_COMPACT.format(value))
 }
 
 export function formatPercent(value: number): string {
   if (!Number.isFinite(value)) return "—"
-  return cleanSpaces(FR_PERCENT.format(value))
+  return cleanSpaces(EN_PERCENT.format(value))
 }
 
-/** Format a discount percentage without a trailing ",0" (70 -> "70", 12.5 -> "12,5"). */
+/** Format a discount percentage without a trailing ".0" (70 -> "70", 12.5 -> "12.5"). */
 export function formatDiscount(value: number): string {
   if (!Number.isFinite(value)) return "—"
   const digits = Math.abs(value - Math.round(value)) < 1e-9 ? 0 : 1
@@ -69,7 +69,7 @@ export function formatDiscount(value: number): string {
 
 export function formatDateTime(timestamp: number): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return "—"
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -81,7 +81,7 @@ export function formatDateTime(timestamp: number): string {
 
 export function formatDate(timestamp: number): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return "—"
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -90,7 +90,7 @@ export function formatDate(timestamp: number): string {
 
 export function formatTime(timestamp: number): string {
   if (!Number.isFinite(timestamp) || timestamp <= 0) return "—"
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat("en-US", {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
@@ -98,19 +98,19 @@ export function formatTime(timestamp: number): string {
 }
 
 export function formatRelativeTime(timestamp: number | null | undefined, now = Date.now()): string {
-  if (!timestamp || !Number.isFinite(timestamp)) return "jamais"
+  if (!timestamp || !Number.isFinite(timestamp)) return "never"
   const delta = Math.max(0, now - timestamp)
-  if (delta < 5_000) return "à l'instant"
-  if (delta < 60_000) return `il y a ${Math.floor(delta / 1000)} s`
-  if (delta < 3_600_000) return `il y a ${Math.floor(delta / 60_000)} min`
-  if (delta < 86_400_000) return `il y a ${Math.floor(delta / 3_600_000)} h`
+  if (delta < 5_000) return "just now"
+  if (delta < 60_000) return `${Math.floor(delta / 1000)}s ago`
+  if (delta < 3_600_000) return `${Math.floor(delta / 60_000)} min ago`
+  if (delta < 86_400_000) return `${Math.floor(delta / 3_600_000)}h ago`
   return formatDateTime(timestamp)
 }
 
 /** Compact model label for narrow terminal columns. */
 export function shortModel(model: string, max = 28): string {
   const clean = model.trim()
-  if (!clean) return "(modèle inconnu)"
+  if (!clean) return "(unknown model)"
   if (clean.length <= max) return clean
   const slash = clean.indexOf("/")
   const withoutAuthor = slash >= 0 ? clean.slice(slash + 1) : clean
@@ -121,15 +121,15 @@ export function shortModel(model: string, max = 28): string {
 export function backfillLabel(backfill: BackfillState): string {
   switch (backfill.status) {
     case "pending":
-      return "historique en attente d'import"
+      return "history import pending"
     case "running":
-      return `import de l'historique… (${backfill.scannedSessions} session(s))`
+      return `importing history… (${backfill.scannedSessions} session(s))`
     case "done":
-      return `historique importé (${backfill.scannedSessions} session(s), ${backfill.importedMessages} message(s))`
+      return `history imported (${backfill.scannedSessions} session(s), ${backfill.importedMessages} message(s))`
     case "skipped":
-      return "import de l'historique désactivé"
+      return "history import disabled"
     case "failed":
-      return `import de l'historique interrompu${backfill.error ? ` : ${backfill.error}` : ""}`
+      return `history import interrupted${backfill.error ? `: ${backfill.error}` : ""}`
   }
 }
 
@@ -147,29 +147,29 @@ export interface UsageTextOptions {
 
 function accountUsageReason(snapshot: Snapshot): string {
   if (snapshot.errors.analytics) return snapshot.errors.analytics
-  return "Usage par modèle du compte indisponible : ajoutez une clé de gestion OpenRouter (option managementKey ou variable OPENROUTER_MANAGEMENT_KEY)."
+  return "Account per-model usage unavailable: add an OpenRouter management key (managementKey option or OPENROUTER_MANAGEMENT_KEY environment variable)."
 }
 
 /** Markdown summary used by the openrouter_balance tool and the home dialog fallback. */
 export function buildBalanceText(snapshot: Snapshot): string {
   const c = creditSummary(snapshot)
-  const lines: string[] = ["## Crédit OpenRouter"]
+  const lines: string[] = ["## OpenRouter credit"]
 
   if (c.remaining !== null) {
-    const suffix = c.remainingSource === "account" ? "compte" : "plafond de la clé"
-    lines.push(`- **Crédit restant (en cours, ${suffix})** : ${formatUsd(c.remaining)}`)
+    const suffix = c.remainingSource === "account" ? "account" : "key cap"
+    lines.push(`- **Remaining credit (current, ${suffix})**: ${formatUsd(c.remaining)}`)
   } else {
-    lines.push("- **Crédit restant (en cours)** : indisponible")
+    lines.push("- **Remaining credit (current)**: unavailable")
   }
 
   if (snapshot.account) {
     lines.push(
-      `- **Crédit consommé (compte)** : ${formatUsd(snapshot.account.totalUsage)} sur ${formatUsd(snapshot.account.totalCredits)} achetés`,
+      `- **Consumed credit (account)**: ${formatUsd(snapshot.account.totalUsage)} of ${formatUsd(snapshot.account.totalCredits)} purchased`,
     )
     if (snapshot.account.grantCredits !== undefined) {
       const grantRemaining = snapshot.account.grantCredits - (snapshot.account.grantUsage ?? 0)
       lines.push(
-        `- **Crédits promotionnels actifs** : ${formatUsd(grantRemaining)} restants sur ${formatUsd(snapshot.account.grantCredits)}`,
+        `- **Active promotional credits**: ${formatUsd(grantRemaining)} remaining of ${formatUsd(snapshot.account.grantCredits)}`,
       )
     }
   }
@@ -178,57 +178,57 @@ export function buildBalanceText(snapshot: Snapshot): string {
     const key = snapshot.key
     if (key.limit !== null) {
       lines.push(
-        `- **Plafond de la clé** : ${formatUsd(key.limitRemaining ?? 0)} restants sur ${formatUsd(key.limit)}${
-          key.limitReset ? ` (réinitialisation : ${key.limitReset})` : ""
+        `- **Key cap**: ${formatUsd(key.limitRemaining ?? 0)} remaining of ${formatUsd(key.limit)}${
+          key.limitReset ? ` (resets: ${key.limitReset})` : ""
         }`,
       )
     } else {
-      lines.push("- **Plafond de la clé** : aucun plafond configuré")
+      lines.push("- **Key cap**: no cap configured")
     }
     lines.push(
-      `- **Dépenses de la clé** : aujourd'hui ${formatUsd(key.usageDaily)} · semaine ${formatUsd(
+      `- **Key spend**: today ${formatUsd(key.usageDaily)} · week ${formatUsd(
         key.usageWeekly,
-      )} · mois ${formatUsd(key.usageMonthly)} · total ${formatUsd(key.usage)}`,
+      )} · month ${formatUsd(key.usageMonthly)} · total ${formatUsd(key.usage)}`,
     )
     if (key.effectiveBudget) {
       const budget = key.effectiveBudget
       const reset = budget.resetInterval ? ` (${budget.resetInterval})` : ""
       lines.push(
-        `- **Budget effectif** : ${formatUsd(budget.remainingUsd)} restants sur ${formatUsd(budget.limitUsd)}${reset}`,
+        `- **Effective budget**: ${formatUsd(budget.remainingUsd)} remaining of ${formatUsd(budget.limitUsd)}${reset}`,
       )
     }
     if (key.freeModelDailyRequests) {
       lines.push(
-        `- **Modèles gratuits aujourd'hui** : ${formatNumber(key.freeModelDailyRequests.used)} / ${formatNumber(
+        `- **Free models today**: ${formatNumber(key.freeModelDailyRequests.used)} / ${formatNumber(
           key.freeModelDailyRequests.limit,
-        )} requêtes`,
+        )} requests`,
       )
     }
-    if (key.expiresAt) lines.push(`- **Expiration de la clé** : ${key.expiresAt}`)
+    if (key.expiresAt) lines.push(`- **Key expiration**: ${key.expiresAt}`)
   }
 
   const local = snapshot.local
   lines.push(
-    `- **Suivi local OpenCode** : ${formatUsd(c.localTotal)} sur ${formatNumber(local.totals.requests)} requête(s) · aujourd'hui ${formatUsd(
+    `- **OpenCode local tracking**: ${formatUsd(c.localTotal)} across ${formatNumber(local.totals.requests)} request(s) · today ${formatUsd(
       c.localToday,
-    )} · ce mois ${formatUsd(c.localMonth)} · ${local.models.length} modèle(s)`,
+    )} · this month ${formatUsd(c.localMonth)} · ${local.models.length} model(s)`,
   )
   if (local.backfill.status === "running" || local.backfill.status === "pending" || local.backfill.status === "failed") {
-    lines.push(`- **Historique local** : ${backfillLabel(local.backfill)}`)
+    lines.push(`- **Local history**: ${backfillLabel(local.backfill)}`)
   }
   if (snapshot.fetchedOkAt) {
-    lines.push(`- **Dernière actualisation** : ${formatDateTime(snapshot.fetchedOkAt)}`)
+    lines.push(`- **Last refresh**: ${formatDateTime(snapshot.fetchedOkAt)}`)
   }
 
   if (!snapshot.source.hasApiKey && !snapshot.source.hasManagementKey) {
     lines.push("")
     lines.push(
-      "Aucune clé OpenRouter détectée. Configurez le provider OpenRouter dans OpenCode, ou définissez `OPENROUTER_API_KEY` (et éventuellement `OPENROUTER_MANAGEMENT_KEY`).",
+      "No OpenRouter key detected. Configure the OpenRouter provider in OpenCode, or set `OPENROUTER_API_KEY` (and optionally `OPENROUTER_MANAGEMENT_KEY`).",
     )
   }
 
   const notes: string[] = []
-  if (snapshot.errors.key) notes.push(`Clé : ${snapshot.errors.key}`)
+  if (snapshot.errors.key) notes.push(`Key: ${snapshot.errors.key}`)
   if (snapshot.errors.credits) notes.push(snapshot.errors.credits)
   if (snapshot.errors.general) notes.push(snapshot.errors.general)
   if (notes.length > 0) {
@@ -240,7 +240,7 @@ export function buildBalanceText(snapshot: Snapshot): string {
 }
 
 function modelTable(models: readonly { model: string; requests: number; tokens: number; costUsd: number }[], totalCost: number): string[] {
-  const lines = ["| Modèle | Requêtes | Tokens | Coût | Part |", "| --- | ---: | ---: | ---: | ---: |"]
+  const lines = ["| Model | Requests | Tokens | Cost | Share |", "| --- | ---: | ---: | ---: | ---: |"]
   for (const model of models) {
     const share = totalCost > 0 ? model.costUsd / totalCost : 0
     lines.push(
@@ -256,26 +256,26 @@ function modelTable(models: readonly { model: string; requests: number; tokens: 
 export function buildUsageText(snapshot: Snapshot, options: UsageTextOptions = {}): string {
   const source = options.source ?? "both"
   const limit = Math.max(1, Math.min(100, Math.floor(options.limit ?? 10)))
-  const lines: string[] = ["## Usage OpenRouter par modèle"]
+  const lines: string[] = ["## OpenRouter usage per model"]
 
   if (source === "local" || source === "both") {
     const local = snapshot.local
     const models = local.models
     const totalCost = local.totals.costUsd
     lines.push("")
-    lines.push("### OpenCode (suivi local)")
+    lines.push("### OpenCode (local tracking)")
     lines.push(
-      `_${formatNumber(local.totals.requests)} requête(s) · ${formatUsd(totalCost)} · ${formatTokens(
+      `_${formatNumber(local.totals.requests)} request(s) · ${formatUsd(totalCost)} · ${formatTokens(
         local.totals.totalTokens,
-      )} tokens · aujourd'hui ${formatUsd(local.periods.today.costUsd)} · ce mois ${formatUsd(
+      )} tokens · today ${formatUsd(local.periods.today.costUsd)} · this month ${formatUsd(
         local.periods.month.costUsd,
-      )}${local.since ? ` · depuis le ${formatDate(local.since)}` : ""}_`,
+      )}${local.since ? ` · since ${formatDate(local.since)}` : ""}_`,
     )
     if (models.length === 0) {
       lines.push("")
-      lines.push("_Aucun usage OpenRouter local enregistré pour l'instant._")
+      lines.push("_No local OpenRouter usage recorded yet._")
       if (local.backfill.status !== "done" && local.backfill.status !== "skipped") {
-        lines.push(`_Historique local : ${backfillLabel(local.backfill)}._`)
+        lines.push(`_Local history: ${backfillLabel(local.backfill)}._`)
       }
     } else {
       lines.push("")
@@ -295,7 +295,7 @@ export function buildUsageText(snapshot: Snapshot, options: UsageTextOptions = {
         const rest = models.slice(shown.length)
         const restCost = rest.reduce((sum, model) => sum + model.costUsd, 0)
         lines.push("")
-        lines.push(`_… et ${rest.length} autre(s) modèle(s) pour ${formatUsd(restCost)} au total._`)
+        lines.push(`_… and ${rest.length} more model(s) for ${formatUsd(restCost)} total._`)
       }
     }
   }
@@ -303,18 +303,18 @@ export function buildUsageText(snapshot: Snapshot, options: UsageTextOptions = {
   if (source === "account" || source === "both") {
     const usage = snapshot.accountUsage
     lines.push("")
-    lines.push("### Compte OpenRouter (mois en cours, UTC)")
+    lines.push("### OpenRouter account (current month, UTC)")
     if (usage) {
       lines.push(
-        `_${formatNumber(usage.totals.requests)} requête(s) · ${formatUsd(usage.totals.costUsd)} (dont ${formatUsd(
+        `_${formatNumber(usage.totals.requests)} request(s) · ${formatUsd(usage.totals.costUsd)} (including ${formatUsd(
           usage.totals.creditsUsd,
-        )} de crédits OpenRouter${usage.totals.byokUsd > 0 ? ` et ${formatUsd(usage.totals.byokUsd)} BYOK` : ""}) · ${formatTokens(
+        )} of OpenRouter credits${usage.totals.byokUsd > 0 ? ` and ${formatUsd(usage.totals.byokUsd)} BYOK` : ""}) · ${formatTokens(
           usage.totals.tokens,
         )} tokens_\n_${usage.start} → ${usage.end}_`,
       )
       if (usage.models.length === 0) {
         lines.push("")
-        lines.push("_Aucune dépense enregistrée sur le compte pour cette période._")
+        lines.push("_No account spend recorded for this period._")
       } else {
         lines.push("")
         const shown = usage.models.slice(0, limit)
@@ -331,11 +331,11 @@ export function buildUsageText(snapshot: Snapshot, options: UsageTextOptions = {
         )
         if (usage.models.length > shown.length) {
           lines.push("")
-          lines.push(`_… et ${usage.models.length - shown.length} autre(s) modèle(s) (liste tronquée par la limite de ${limit})._`)
+          lines.push(`_… and ${usage.models.length - shown.length} more model(s) (list truncated by limit ${limit})._`)
         }
         if (usage.truncated) {
           lines.push("")
-          lines.push("> La réponse analytique d'OpenRouter indique que les résultats sont tronqués.")
+          lines.push("> The OpenRouter analytics response reports truncated results.")
         }
       }
     } else {
@@ -346,7 +346,7 @@ export function buildUsageText(snapshot: Snapshot, options: UsageTextOptions = {
 
   if (snapshot.fetchedOkAt) {
     lines.push("")
-    lines.push(`_Dernière actualisation : ${formatDateTime(snapshot.fetchedOkAt)}_`)
+    lines.push(`_Last refresh: ${formatDateTime(snapshot.fetchedOkAt)}_`)
   }
 
   return lines.join("\n")
@@ -361,33 +361,33 @@ export interface PromosTextOptions {
 export function buildPromosText(snapshot: Snapshot, options: PromosTextOptions = {}): string {
   const sort: PromoSort = options.sort === "popularity" ? "popularity" : "discount"
   const limit = Math.max(1, Math.min(50, Math.floor(options.limit ?? 5)))
-  const lines: string[] = ["## Modèles OpenRouter en promotion"]
+  const lines: string[] = ["## OpenRouter models on promotion"]
   const promos = snapshot.promos
 
   if (!promos) {
     lines.push("")
-    lines.push(`_${snapshot.errors.promos ?? "Liste des promotions OpenRouter indisponible."}_`)
+    lines.push(`_${snapshot.errors.promos ?? "OpenRouter promotions list unavailable."}_`)
     return lines.join("\n")
   }
 
   const ranked = rankPromos(promos.models, sort)
   if (ranked.length === 0) {
     lines.push("")
-    lines.push("_Aucun modèle en promotion pour l'instant._")
+    lines.push("_No models on promotion right now._")
     return lines.join("\n")
   }
 
   const shown = ranked.slice(0, limit)
-  const orderLabel = sort === "popularity" ? "les plus utilisés d'abord" : "remise la plus forte d'abord"
+  const orderLabel = sort === "popularity" ? "most used first" : "largest discount first"
   lines.push(
-    `_${formatNumber(promos.totalDiscounted)} modèle(s) en promotion · ${orderLabel} · prix en USD par million de tokens_`,
+    `_${formatNumber(promos.totalDiscounted)} model(s) on promotion · ${orderLabel} · prices in USD per million tokens_`,
   )
   lines.push("")
-  lines.push("| Modèle | Remise | Entrée / M | Sortie / M | Contexte | Requêtes |")
+  lines.push("| Model | Discount | Input / M | Output / M | Context | Requests |")
   lines.push("| --- | ---: | ---: | ---: | ---: | ---: |")
   for (const model of shown) {
     lines.push(
-      `| \`${model.id}\` | -${formatNumber(model.discountPercent)} % | ${formatUsd(
+      `| \`${model.id}\` | -${formatNumber(model.discountPercent)}% | ${formatUsd(
         model.promptPerMillionUsd,
       )} | ${formatUsd(model.completionPerMillionUsd)} | ${formatTokens(model.contextLength)} | ${formatNumber(
         model.requests,
@@ -396,7 +396,7 @@ export function buildPromosText(snapshot: Snapshot, options: PromosTextOptions =
   }
   if (ranked.length > shown.length) {
     lines.push("")
-    lines.push(`_… et ${ranked.length - shown.length} autre(s) modèle(s) en promotion (limite : ${limit})._`)
+    lines.push(`_… and ${ranked.length - shown.length} more model(s) on promotion (limit: ${limit})._`)
   }
   if (snapshot.errors.promos) {
     lines.push("")
@@ -408,13 +408,13 @@ export function buildPromosText(snapshot: Snapshot, options: PromosTextOptions =
 
 function orchestratorRouteTable(routes: readonly OrchestratorRoute[]): string[] {
   const lines = [
-    "| Tâche | Modèle | Promo | Entrée / M | Sortie / M | Coût estimé / requête |",
+    "| Task | Model | Promo | Input / M | Output / M | Estimated cost / request |",
     "| --- | --- | ---: | ---: | ---: | ---: |",
   ]
   for (const route of routes) {
     lines.push(
-      `| ${route.label}${route.forced ? " (forcée)" : ""} | \`${route.modelID}\` | ${
-        route.promo ? `-${formatDiscount(route.discountPercent)} %` : "—"
+      `| ${route.label}${route.forced ? " (forced)" : ""} | \`${route.modelID}\` | ${
+        route.promo ? `-${formatDiscount(route.discountPercent)}%` : "—"
       } | ${formatUsd(route.inputPerMillionUsd)} | ${formatUsd(route.outputPerMillionUsd)} | ${formatUsd(
         route.estimatedCostUsd,
       )} |`,
@@ -424,43 +424,43 @@ function orchestratorRouteTable(routes: readonly OrchestratorRoute[]): string[] 
 }
 
 function orchestratorModeLabel(mode: OrchestratorMode): string {
-  return mode === "promo" ? "promo (la moins chère en promotion)" : "éco (la moins chère, promo appliquée)"
+  return mode === "promo" ? "promo (cheapest on promotion)" : "eco (cheapest overall)"
 }
 
 /** Markdown routing table used by the openrouter_orchestrator tool and the home dialog. */
 export function buildOrchestratorText(snapshot: Snapshot, options: { limit?: number } = {}): string {
   const limit = Math.max(1, Math.min(ORCHESTRATOR_ROUTE_LIMIT, Math.floor(options.limit ?? ORCHESTRATOR_ROUTE_LIMIT)))
-  const lines: string[] = ["## Orchestrateur de modèles OpenRouter"]
+  const lines: string[] = ["## OpenRouter model orchestrator"]
   const orchestrator = snapshot.orchestrator
 
   if (!orchestrator) {
     lines.push("")
-    lines.push("_Orchestrateur indisponible._")
+    lines.push("_Orchestrator unavailable._")
     return lines.join("\n")
   }
 
   const routes = orchestrator.routes.slice(0, limit)
   lines.push("")
   lines.push(
-    `_${orchestrator.enabled ? "Activé" : "Désactivé"} · mode ${orchestratorModeLabel(orchestrator.mode)} · fournisseur \`${
+    `_${orchestrator.enabled ? "Enabled" : "Disabled"} · mode ${orchestratorModeLabel(orchestrator.mode)} · provider \`${
       orchestrator.providerID
-    }\` · ${formatNumber(orchestrator.routes.length)} tâche(s) routée(s)_`,
+    }\` · ${formatNumber(orchestrator.routes.length)} task(s) routed_`,
   )
   const chosen = chosenOrchestratorModel(snapshot)
   if (chosen) {
     const taskLabel = ORCHESTRATOR_TASK_LABELS[chosen.task]
     if (chosen.error && chosen.changed === false) {
-      lines.push(`_Aucun modèle éligible pour la dernière tâche (${taskLabel})._`)
+      lines.push(`_No eligible model for the last task (${taskLabel})._`)
     } else {
       const name = chosen.modelName && chosen.modelName !== chosen.modelID ? ` — ${chosen.modelName}` : ""
-      const promo = chosen.promo ? ` · promo -${formatDiscount(chosen.discountPercent)} %` : ""
-      const origin = chosen.source === "preview" ? " (route par défaut)" : ""
-      lines.push(`_Modèle choisi : \`${chosen.modelID}\`${name} · tâche ${taskLabel}${promo}${origin}_`)
+      const promo = chosen.promo ? ` · promo -${formatDiscount(chosen.discountPercent)}%` : ""
+      const origin = chosen.source === "preview" ? " (default route)" : ""
+      lines.push(`_Chosen model: \`${chosen.modelID}\`${name} · task ${taskLabel}${promo}${origin}_`)
     }
   }
   const forced = Object.entries(orchestrator.configuredRoutes ?? {})
   if (forced.length > 0) {
-    lines.push(`_Routes forcées : ${forced.map(([task, model]) => `${task} → \`${model}\``).join(" · ")}._`)
+    lines.push(`_Forced routes: ${forced.map(([task, model]) => `${task} → \`${model}\``).join(" · ")}._`)
   }
   if (orchestrator.error) {
     lines.push("")
@@ -468,21 +468,21 @@ export function buildOrchestratorText(snapshot: Snapshot, options: { limit?: num
   }
   if (routes.length === 0) {
     lines.push("")
-    lines.push("_Aucun modèle éligible pour l'instant (vérifiez les modèles OpenRouter disponibles dans OpenCode)._")
+    lines.push("_No eligible model right now (check the OpenRouter models available in OpenCode)._")
   } else {
     lines.push("")
     lines.push(...orchestratorRouteTable(routes))
     lines.push("")
-    lines.push("_Coût estimé pour une requête typique de chaque tâche, prix promo appliqués (USD par million de tokens)._")
+    lines.push("_Estimated cost for one typical request per task, promo prices applied (USD per million tokens)._")
   }
   if (orchestrator.lastDecision) {
     const decision = orchestrator.lastDecision
     const chosenName = decision.modelName && decision.modelName !== decision.toModelID ? ` (${decision.modelName})` : ""
     lines.push("")
     lines.push(
-      `_Dernière décision : ${ORCHESTRATOR_TASK_LABELS[decision.task]} (${decision.kind}) · \`${decision.fromModelID}\` → \`${
+      `_Last decision: ${ORCHESTRATOR_TASK_LABELS[decision.task]} (${decision.kind}) · \`${decision.fromModelID}\` → \`${
         decision.toModelID
-      }\`${chosenName}${decision.changed ? "" : " (inchangé)"}${decision.promo ? ` · promo -${formatDiscount(decision.discountPercent)} %` : ""}${
+      }\`${chosenName}${decision.changed ? "" : " (unchanged)"}${decision.promo ? ` · promo -${formatDiscount(decision.discountPercent)}%` : ""}${
         decision.error ? ` · ${decision.error}` : ""
       } · ${formatDateTime(decision.at)}._`,
     )
@@ -503,54 +503,54 @@ export interface RouteRecommendationTextOptions {
 export function buildRouteRecommendationText(result: RouteModelResult, options: RouteRecommendationTextOptions = {}): string {
   const mode = options.mode ?? result.mode
   const providerID = options.providerID ?? result.selected?.providerID ?? "openrouter"
-  const lines: string[] = [`## Orchestrateur OpenRouter — ${ORCHESTRATOR_TASK_LABELS[result.task]}`]
+  const lines: string[] = [`## OpenRouter orchestrator — ${ORCHESTRATOR_TASK_LABELS[result.task]}`]
   lines.push("")
   lines.push(
-    `_Tâche \`${result.task}\` (${result.classification.reason}) · mode ${mode} · fournisseur \`${providerID}\` · ${formatNumber(
+    `_Task \`${result.task}\` (${result.classification.reason}) · mode ${mode} · provider \`${providerID}\` · ${formatNumber(
       result.eligibleCount,
-    )} modèle(s) éligible(s), ${formatNumber(result.promoEligibleCount)} en promo_`,
+    )} eligible model(s), ${formatNumber(result.promoEligibleCount)} on promo_`,
   )
 
   const selected = result.selected
   if (!selected) {
     lines.push("")
-    lines.push(`_${result.error ?? "Aucun modèle éligible."}_`)
+    lines.push(`_${result.error ?? "No eligible model."}_`)
     return lines.join("\n")
   }
 
-  const badge = selected.promo ? `promo -${formatDiscount(selected.discountPercent)} %` : "hors promo"
+  const badge = selected.promo ? `promo -${formatDiscount(selected.discountPercent)}%` : "off promo"
   lines.push("")
   lines.push(
-    `- **Modèle choisi** : \`${selected.modelID}\` (${badge}${selected.forced ? ", route forcée" : ""})`,
+    `- **Chosen model**: \`${selected.modelID}\` (${badge}${selected.forced ? ", forced route" : ""})`,
   )
-  if (selected.name && selected.name !== selected.modelID) lines.push(`- **Nom du modèle** : ${selected.name}`)
+  if (selected.name && selected.name !== selected.modelID) lines.push(`- **Model name**: ${selected.name}`)
   lines.push(
-    `- **Coût estimé de la requête** : ${formatUsd(selected.estimatedCostUsd)} (prix liste : ${formatUsd(selected.listCostUsd)})`,
+    `- **Estimated request cost**: ${formatUsd(selected.estimatedCostUsd)} (list price: ${formatUsd(selected.listCostUsd)})`,
   )
   lines.push(
-    `- **Prix effectif** : ${formatUsd(selected.inputPerMillionUsd)} / M en entrée · ${formatUsd(
+    `- **Effective price**: ${formatUsd(selected.inputPerMillionUsd)} / M input · ${formatUsd(
       selected.outputPerMillionUsd,
-    )} / M en sortie`,
+    )} / M output`,
   )
   lines.push(
-    `- **Dimensionnement** : ~${formatNumber(selected.estimatedInputTokens)} tokens d'entrée, ~${formatNumber(
+    `- **Sizing**: ~${formatNumber(selected.estimatedInputTokens)} input tokens, ~${formatNumber(
       selected.estimatedOutputTokens,
-    )} de sortie${selected.contextLength > 0 ? ` · contexte ${formatTokens(selected.contextLength)}` : ""}`,
+    )} output${selected.contextLength > 0 ? ` · context ${formatTokens(selected.contextLength)}` : ""}`,
   )
-  lines.push(`- **Justification** : ${selected.reason}`)
-  if (options.applied) lines.push("- **Appliqué à la session** : oui")
-  if (options.applyError) lines.push(`- **Application à la session impossible** : ${options.applyError}`)
+  lines.push(`- **Reason**: ${selected.reason}`)
+  if (options.applied) lines.push("- **Applied to session**: yes")
+  if (options.applyError) lines.push(`- **Could not apply to session**: ${options.applyError}`)
 
   if (result.alternatives.length > 0) {
     lines.push("")
     lines.push("### Alternatives")
     lines.push("")
-    lines.push("| Modèle | Promo | Entrée / M | Sortie / M | Coût estimé |")
+    lines.push("| Model | Promo | Input / M | Output / M | Estimated cost |")
     lines.push("| --- | ---: | ---: | ---: | ---: |")
     for (const alternative of result.alternatives) {
       lines.push(
         `| \`${alternative.modelID}\` | ${
-          alternative.promo ? `-${formatDiscount(alternative.discountPercent)} %` : "—"
+          alternative.promo ? `-${formatDiscount(alternative.discountPercent)}%` : "—"
         } | ${formatUsd(alternative.inputPerMillionUsd)} | ${formatUsd(alternative.outputPerMillionUsd)} | ${formatUsd(
           alternative.estimatedCostUsd,
         )} |`,

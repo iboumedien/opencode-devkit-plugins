@@ -81,7 +81,7 @@ function sessionFor(ctx: Context, state: TuiViewState, sessionID?: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Prompt footer status: "CTX 13 % · MÉM 38k"
+// Prompt footer status: "CTX 13% · MEM 38k"
 // ---------------------------------------------------------------------------
 
 export function ContextFooterStatus(props: { ctx: Context; state: TuiViewState; sessionID?: string }) {
@@ -91,7 +91,7 @@ export function ContextFooterStatus(props: { ctx: Context; state: TuiViewState; 
     <Show when={usage()}>
       {(u) => (
         <text fg={toneColor(contextTone(contextRatio(u())), p())}>
-          {`CTX ${formatPercent(contextRatio(u()))} · MÉM ${formatTokens(memoryTokens(u()))}`}
+          {`CTX ${formatPercent(contextRatio(u()))} · MEM ${formatTokens(memoryTokens(u()))}`}
         </text>
       )}
     </Show>
@@ -121,7 +121,7 @@ export function ContextSidebar(props: { ctx: Context; state: TuiViewState; sessi
       borderColor={p().border}
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center">
-        <text fg={p().accent}>◆ Contexte & mémoire</text>
+        <text fg={p().accent}>◆ Context & memory</text>
         <Show when={usage()}>{(u) => <text fg={p().text}>{formatPercent(contextRatio(u()))}</text>}</Show>
       </box>
 
@@ -130,10 +130,10 @@ export function ContextSidebar(props: { ctx: Context; state: TuiViewState; sessi
         fallback={
           <text fg={p().muted} marginTop={1} wrapMode="word">
             {props.state.loading
-              ? "Chargement du contexte…"
+              ? "Loading context…"
               : props.state.error
-                ? "Contexte indisponible"
-                : "Aucune session active"}
+                ? "Context unavailable"
+                : "No active session"}
           </text>
         }
       >
@@ -151,35 +151,35 @@ export function ContextSidebar(props: { ctx: Context; state: TuiViewState; sessi
               <text fg={p().text}>{formatPercent(contextRatio(u()))}</text>
             </box>
             <text fg={p().muted} wrapMode="none" truncate>
-              {formatTokens(contextUsedTokens(u()))} / {formatTokens(contextLimit(u()))} tokens · {u().steps.length} étape(s)
+              {formatTokens(contextUsedTokens(u()))} / {formatTokens(contextLimit(u()))} tokens · {u().steps.length} step(s)
             </text>
             <text fg={p().text} wrapMode="none" truncate>
-              Mémoire {formatTokens(memoryTokens(u()))} ({formatPercent(memoryRatio(u()))}) · {props.state.instructions.length} instr.
+              Memory {formatTokens(memoryTokens(u()))} ({formatPercent(memoryRatio(u()))}) · {props.state.instructions.length} instructions
             </text>
             <text fg={p().muted} wrapMode="none" truncate>
-              Cache lu {formatTokens(u().cache?.session?.cacheRead ?? 0)} · {u().cache?.misses ?? 0} échec(s)
+              Cache read {formatTokens(u().cache?.session?.cacheRead ?? 0)} · {u().cache?.misses ?? 0} miss(es)
             </text>
             <Show when={u().compacted || (u().window?.compactionTrigger ?? 0) > 0}>
               <text fg={u().compacted ? p().warning : p().faint} wrapMode="none" truncate>
                 {u().compacted
-                  ? `Compactée ${u().compactionCount}×`
-                  : `Compaction à ${formatPercent(compactionRatio(u()))} du seuil`}
+                  ? `Compacted ${u().compactionCount}×`
+                  : `Compaction at ${formatPercent(compactionRatio(u()))} of threshold`}
               </text>
             </Show>
-            <Show when={topModel()} fallback={<text fg={p().faint}>Aucun compteur modèle</text>}>
+            <Show when={topModel()} fallback={<text fg={p().faint}>No model counters</text>}>
               {(entry) => (
                 <text fg={p().accent} wrapMode="none" truncate>
-                  Top modèle {modelRefFullLabel(entry().model)} · {entry().steps} étapes
+                  Top model {modelRefFullLabel(entry().model)} · {entry().steps} steps
                 </text>
               )}
             </Show>
             <Show when={models().length > 1}>
               <text fg={p().faint} wrapMode="none" truncate>
-                {models().length} modèles actifs · tri {SORT_LABELS[props.state.sortMode]}
+                {models().length} active models · sort {SORT_LABELS[props.state.sortMode]}
               </text>
             </Show>
             <text fg={p().faint} marginTop={1}>
-              /contexte · r actualiser
+              /context · r refresh
             </text>
           </>
         )}
@@ -209,9 +209,9 @@ function ContextCard(props: { ctx: Context; usage: SessionContextUsageInfo; wide
       marginTop={1}
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1}>
-        <text fg={p().accent}>Contexte</text>
+        <text fg={p().accent}>Context</text>
         <text fg={p().muted}>
-          source {u().prompt?.source === "live" ? "mesurée" : "estimée"} · {u().steps.length} étape(s)
+          source {u().prompt?.source === "live" ? "measured" : "estimated"} · {u().steps.length} step(s)
         </text>
       </box>
 
@@ -221,7 +221,7 @@ function ContextCard(props: { ctx: Context; usage: SessionContextUsageInfo; wide
       </box>
       <text fg={p().text}>
         {formatTokens(contextUsedTokens(u()))} / {formatTokens(contextLimit(u()))} tokens
-        {u().compacted ? ` · compactée ${u().compactionCount}×` : ""}
+        {u().compacted ? ` · compacted ${u().compactionCount}×` : ""}
       </text>
 
       <Show when={window()}>
@@ -230,7 +230,7 @@ function ContextCard(props: { ctx: Context; usage: SessionContextUsageInfo; wide
             <Show when={w().compactionTrigger}>
               {(trigger) => (
                 <text fg={p().muted} wrapMode="word">
-                  Compaction auto à {formatTokens(trigger())} ({formatPercent(compactionRatio(u()))} du seuil) · réserve{" "}
+                  Auto-compaction at {formatTokens(trigger())} ({formatPercent(compactionRatio(u()))} of threshold) · reserve{" "}
                   {formatTokens(w().reserve ?? 0)}
                 </text>
               )}
@@ -238,13 +238,13 @@ function ContextCard(props: { ctx: Context; usage: SessionContextUsageInfo; wide
             <Show when={w().model}>
               {(model) => (
                 <text fg={p().muted} wrapMode="word">
-                  Modèle : {modelRefFullLabel(model())}
+                  Model: {modelRefFullLabel(model())}
                 </text>
               )}
             </Show>
             <text fg={p().faint} wrapMode="word">
-              Mesuré {formatTokens(w().measured)} · estimé {formatTokens(u().estimatedTotal)} · dernier appel : sortie{" "}
-              {formatTokens(w().lastOutput)} · raisonnement {formatTokens(w().lastReasoning)}
+              Measured {formatTokens(w().measured)} · estimated {formatTokens(u().estimatedTotal)} · last call: output{" "}
+              {formatTokens(w().lastOutput)} · reasoning {formatTokens(w().lastReasoning)}
             </text>
           </>
         )}
@@ -282,7 +282,7 @@ function CacheCard(props: { ctx: Context; usage: SessionContextUsageInfo; state:
         <Show when={session()}>
           {(s) => (
             <text fg={p().muted} wrapMode="none" truncate>
-              {running() ? "en cours" : "inactive"} · {formatTokens(totalTokens(s().tokens))} tokens ·{" "}
+              {running() ? "running" : "idle"} · {formatTokens(totalTokens(s().tokens))} tokens ·{" "}
               {formatCost(s().cost)}
             </text>
           )}
@@ -293,15 +293,15 @@ function CacheCard(props: { ctx: Context; usage: SessionContextUsageInfo; state:
         {(c) => (
           <>
             <text fg={p().text} wrapMode="word">
-              Dernier appel : entrée {formatTokens(c().last?.input ?? 0)} · lu {formatTokens(c().last?.cacheRead ?? 0)} · écrit{" "}
+              Last call: input {formatTokens(c().last?.input ?? 0)} · read {formatTokens(c().last?.cacheRead ?? 0)} · written{" "}
               {formatTokens(c().last?.cacheWrite ?? 0)}
             </text>
             <text fg={p().text} wrapMode="word">
-              Session : entrée {formatTokens(c().session?.input ?? 0)} · lu {formatTokens(c().session?.cacheRead ?? 0)} · écrit{" "}
+              Session: input {formatTokens(c().session?.input ?? 0)} · read {formatTokens(c().session?.cacheRead ?? 0)} · written{" "}
               {formatTokens(c().session?.cacheWrite ?? 0)}
             </text>
             <text fg={p().muted} wrapMode="word">
-              Échecs de cache : {c().misses ?? 0} · médias : {u().media?.count ?? 0} ({formatBytes(u().media?.bytes ?? 0)})
+              Cache misses: {c().misses ?? 0} · media: {u().media?.count ?? 0} ({formatBytes(u().media?.bytes ?? 0)})
             </text>
           </>
         )}
@@ -332,14 +332,14 @@ function MemoryCard(props: { ctx: Context; usage: SessionContextUsageInfo; state
       marginTop={1}
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1}>
-        <text fg={p().accent}>Mémoire & instructions</text>
+        <text fg={p().accent}>Memory & instructions</text>
         <text fg={p().text}>
-          {formatTokens(memoryTotal())} ({formatPercent(memoryRatio(u()))} du contexte)
+          {formatTokens(memoryTotal())} ({formatPercent(memoryRatio(u()))} of context)
         </text>
       </box>
 
       <text fg={p().muted} wrapMode="word">
-        Empreinte persistante du prompt : prompt système, outils, skills, MCP et AGENTS.md.
+        Persistent prompt footprint: system prompt, tools, skills, MCP and AGENTS.md.
       </text>
 
       <Show when={buckets().length > 0}>
@@ -372,13 +372,13 @@ function MemoryCard(props: { ctx: Context; usage: SessionContextUsageInfo; state
 
       <box flexDirection="column" marginTop={1}>
         <text fg={p().text}>
-          Instructions persistantes : {instructions().length} entrée(s)
+          Persistent instructions: {instructions().length} entry(ies)
         </text>
         <Show
           when={instructions().length > 0}
           fallback={
             <text fg={p().faint} wrapMode="word">
-              Aucune entrée personnalisée pour cette session (AGENTS.md et instructions configurées sont comptés ci-dessus).
+              No custom entries for this session (AGENTS.md and configured instructions are counted above).
             </text>
           }
         >
@@ -396,7 +396,7 @@ function MemoryCard(props: { ctx: Context; usage: SessionContextUsageInfo; state
           </For>
           <Show when={instructions().length > shownInstructions().length}>
             <text fg={p().faint}>
-              … {instructions().length - shownInstructions().length} autre(s) entrée(s) — [c] pour tout afficher
+              … {instructions().length - shownInstructions().length} more entry(ies) — [c] to show all
             </text>
           </Show>
         </Show>
@@ -421,13 +421,13 @@ function BreakdownCard(props: { ctx: Context; usage: SessionContextUsageInfo; st
       marginTop={1}
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1}>
-        <text fg={p().accent}>Répartition du contexte</text>
-        <text fg={p().muted}>{buckets().length} catégorie(s)</text>
+        <text fg={p().accent}>Context breakdown</text>
+        <text fg={p().muted}>{buckets().length} category(ies)</text>
       </box>
 
       <Show
         when={buckets().length > 0}
-        fallback={<text fg={p().muted}>Aucune donnée de répartition pour cette session.</text>}
+        fallback={<text fg={p().muted}>No breakdown data for this session.</text>}
       >
         <box flexDirection="column" marginTop={0}>
           <For each={buckets()}>
@@ -448,7 +448,7 @@ function BreakdownCard(props: { ctx: Context; usage: SessionContextUsageInfo; st
                       {formatPercent(share())}
                     </text>
                     <text fg={p().faint} flexGrow={1} wrapMode="none" truncate>
-                      {bucket.count > 1 ? `${bucket.count} éléments` : ""}
+                      {bucket.count > 1 ? `${bucket.count} items` : ""}
                     </text>
                   </box>
                   <Show when={props.state.showDetails && items().length > 0}>
@@ -486,9 +486,9 @@ function PromptCard(props: { ctx: Context; usage: SessionContextUsageInfo; state
       marginTop={1}
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1}>
-        <text fg={p().accent}>Prompt système & outils</text>
+        <text fg={p().accent}>System prompt & tools</text>
         <text fg={p().muted}>
-          source {u().prompt?.source === "live" ? "live" : "estimée"}
+          source {u().prompt?.source === "live" ? "live" : "estimated"}
         </text>
       </box>
 
@@ -509,7 +509,7 @@ function PromptCard(props: { ctx: Context; usage: SessionContextUsageInfo; state
                 {formatPercent(used() > 0 ? group.tokens / used() : 0)}
               </text>
               <text fg={p().faint} flexGrow={1} wrapMode="none" truncate>
-                {group.count} élément(s)
+                {group.count} item(s)
               </text>
             </box>
             <Show when={props.state.showDetails}>
@@ -523,7 +523,7 @@ function PromptCard(props: { ctx: Context; usage: SessionContextUsageInfo; state
                       {formatTokens(part.tokens)}
                     </text>
                     <text fg={p().faint} width={9} textAlign="right">
-                      {formatTokens(part.chars)} car.
+                      {formatTokens(part.chars)} chars
                     </text>
                   </box>
                 )}
@@ -554,11 +554,11 @@ function ModelRow(props: { ctx: Context; entry: SessionStatsModelUsage; models: 
             <box flexDirection="row" gap={1} alignItems="center">
               <text fg={p().accent}>{progressBar(share(), 10)}</text>
               <text fg={p().muted} flexGrow={1} wrapMode="none" truncate>
-                {entry().steps} étapes · {formatTokens(totalTokens(tokens()))} tok · {formatCost(entry().cost)}
+                {entry().steps} steps · {formatTokens(totalTokens(tokens()))} tok · {formatCost(entry().cost)}
               </text>
             </box>
             <text fg={p().faint} wrapMode="none" truncate>
-              entrée {formatTokens(tokens().input)} · sortie {formatTokens(tokens().output)} · raisonnement{" "}
+              input {formatTokens(tokens().input)} · output {formatTokens(tokens().output)} · reasoning{" "}
               {formatTokens(tokens().reasoning)} · cache {formatTokens(cacheTokens(tokens()))}
             </text>
           </>
@@ -569,7 +569,7 @@ function ModelRow(props: { ctx: Context; entry: SessionStatsModelUsage; models: 
             {modelRefFullLabel(entry().model)}
           </text>
           <text fg={p().muted} width={12} textAlign="right" wrapMode="none">
-            {entry().steps} étapes
+            {entry().steps} steps
           </text>
           <text fg={p().text} width={8} textAlign="right" wrapMode="none">
             {formatTokens(totalTokens(tokens()))}
@@ -581,7 +581,7 @@ function ModelRow(props: { ctx: Context; entry: SessionStatsModelUsage; models: 
         <box flexDirection="row" gap={1} alignItems="center">
           <text fg={p().accent}>{progressBar(share(), 18)}</text>
           <text fg={p().faint} flexGrow={1} wrapMode="none" truncate>
-            entrée {formatTokens(tokens().input)} · sortie {formatTokens(tokens().output)} · raisonnement{" "}
+            input {formatTokens(tokens().input)} · output {formatTokens(tokens().output)} · reasoning{" "}
             {formatTokens(tokens().reasoning)} · cache {formatTokens(cacheTokens(tokens()))}
           </text>
         </box>
@@ -607,9 +607,9 @@ function ModelCountersSection(props: { ctx: Context; state: TuiViewState; wide: 
       marginTop={1}
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center" gap={1}>
-        <text fg={p().accent}>Compteurs par modèle</text>
+        <text fg={p().accent}>Per-model counters</text>
         <text fg={p().muted}>
-          tri : {SORT_LABELS[props.state.sortMode]} · {models().length} modèle(s)
+          sort: {SORT_LABELS[props.state.sortMode]} · {models().length} model(s)
         </text>
       </box>
 
@@ -618,7 +618,7 @@ function ModelCountersSection(props: { ctx: Context; state: TuiViewState; wide: 
         fallback={
           <Show
             when={props.state.statsError}
-            fallback={<text fg={p().muted}>Chargement des compteurs par modèle…</text>}
+            fallback={<text fg={p().muted}>Loading per-model counters…</text>}
           >
             {(error) => (
               <text fg={p().warning} wrapMode="word">
@@ -631,13 +631,13 @@ function ModelCountersSection(props: { ctx: Context; state: TuiViewState; wide: 
         {(s) => (
           <>
             <text fg={p().muted} wrapMode="word">
-              {s().sessions} session(s) · {s().steps} étapes · {s().prompts} prompts · {formatTokens(totalTokens(s().tokens))}{" "}
+              {s().sessions} session(s) · {s().steps} steps · {s().prompts} prompts · {formatTokens(totalTokens(s().tokens))}{" "}
               tokens · {formatCost(s().cost)}
-              {props.wide && !props.state.showDetails ? " · [c] tout afficher" : ""}
+              {props.wide && !props.state.showDetails ? " · [c] show all" : ""}
             </text>
             <Show
               when={models().length > 0}
-              fallback={<text fg={p().muted}>Aucun modèle utilisé pour l'instant.</text>}
+              fallback={<text fg={p().muted}>No model used yet.</text>}
             >
               <box flexDirection="column" marginTop={0} gap={0}>
                 <For each={shown()}>
@@ -654,7 +654,7 @@ function ModelCountersSection(props: { ctx: Context; state: TuiViewState; wide: 
               </box>
               <Show when={hidden() > 0}>
                 <text fg={p().faint}>
-                  … {hidden()} autre(s) modèle(s) — [c] pour tout afficher
+                  … {hidden()} more model(s) — [c] to show all
                 </text>
               </Show>
             </Show>
@@ -673,15 +673,15 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
 
   const footerText = () => {
     const sort = SORT_LABELS[props.state.sortMode]
-    const details = props.state.showDetails ? "masquer les détails" : "afficher les détails"
+    const details = props.state.showDetails ? "hide details" : "show details"
     if (props.panel.width >= 110) {
-      return `[r] actualiser · [f] plein écran · [s] tri modèles : ${sort} · [c] ${details} · Échap fermer`
+      return `[r] refresh · [f] fullscreen · [s] model sort: ${sort} · [c] ${details} · Esc close`
     }
     if (props.panel.width >= 84) {
-      return `[r] actualiser · [f] plein écran · [s] tri : ${sort} · [c] détails · Échap fermer`
+      return `[r] refresh · [f] fullscreen · [s] sort: ${sort} · [c] details · Esc close`
     }
-    if (props.panel.width >= 58) return "[r] actualiser · [s] tri · [c] détails · Échap fermer"
-    return "[r] actualiser · Échap fermer"
+    if (props.panel.width >= 58) return "[r] refresh · [s] sort · [c] details · Esc close"
+    return "[r] refresh · Esc close"
   }
 
   return (
@@ -697,7 +697,7 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
     >
       <box flexDirection="row" justifyContent="space-between" alignItems="center" flexShrink={0}>
         <box flexDirection="row" gap={1}>
-          <text fg={p().accent}>◆ Contexte & mémoire</text>
+          <text fg={p().accent}>◆ Context & memory</text>
           <Show when={props.panel.width >= 74 && (session()?.title || props.state.sessionID)}>
             <text fg={p().faint} wrapMode="none" truncate>
               · {truncate(session()?.title ?? props.state.sessionID ?? "", Math.max(10, props.panel.width - 48))}
@@ -706,11 +706,11 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
         </box>
         <text fg={p().faint}>
           {props.state.refreshing
-            ? "actualisation…"
+            ? "refreshing…"
             : props.state.fetchedAt
-              ? `actualisé ${formatRelativeTime(props.state.fetchedAt)}`
+              ? `refreshed ${formatRelativeTime(props.state.fetchedAt)}`
               : props.state.loading
-                ? "chargement…"
+                ? "loading…"
                 : ""}
         </text>
       </box>
@@ -738,8 +738,7 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
                       when={props.state.error}
                       fallback={
                         <text fg={p().muted}>
-                          Aucune session active. Ouvrez une session puis lancez /contexte pour voir l'état du contexte et de
-                          la mémoire.
+                          No active session. Open a session, then run /context to see context and memory status.
                         </text>
                       }
                     >
@@ -748,13 +747,13 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
                           <text fg={p().error} wrapMode="word">
                             {errorText(error())}
                           </text>
-                          <text fg={p().muted}>Appuyez sur r pour réessayer.</text>
+                          <text fg={p().muted}>Press r to retry.</text>
                         </box>
                       )}
                     </Show>
                   }
                 >
-                  <text fg={p().muted}>Chargement du contexte et de la mémoire…</text>
+                  <text fg={p().muted}>Loading context and memory…</text>
                 </Show>
               </box>
             }
@@ -777,13 +776,13 @@ export function DashboardPanel(props: { ctx: Context; state: TuiViewState; panel
 
           <box flexDirection="column" marginTop={1} gap={0}>
             <text fg={p().faint} wrapMode="word">
-              Source : contexte et instructions de la session via l'API OpenCode · compteurs par modèle sur toutes les
+              Source: context and instructions for the session via the OpenCode API · per-model counters across all
               sessions.
             </text>
             <Show when={props.state.fetchedAt}>
               {(fetchedAt) => (
                 <text fg={p().faint} wrapMode="word">
-                  Dernière actualisation : {formatDateTime(fetchedAt())}
+                  Last refreshed: {formatDateTime(fetchedAt())}
                 </text>
               )}
             </Show>

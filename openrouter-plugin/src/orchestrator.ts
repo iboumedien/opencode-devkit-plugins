@@ -23,12 +23,12 @@ export const ORCHESTRATOR_TASKS: readonly OrchestratorTask[] = [
 export const ORCHESTRATOR_KINDS: readonly OrchestratorKind[] = ["primary", "compaction", "title", "generate"]
 
 export const ORCHESTRATOR_TASK_LABELS: Record<OrchestratorTask, string> = {
-  quick: "Rapide",
+  quick: "Quick",
   code: "Code",
-  reasoning: "Raisonnement",
-  writing: "Rédaction",
-  translation: "Traduction",
-  summarization: "Résumé",
+  reasoning: "Reasoning",
+  writing: "Writing",
+  translation: "Translation",
+  summarization: "Summarization",
   vision: "Vision",
 }
 
@@ -475,15 +475,15 @@ export function classifyTask(text: string, options: { hasImages?: boolean } = {}
     return {
       task: "vision",
       confidence: 1,
-      matched: ["image jointe"],
+      matched: ["attached image"],
       hasImages: true,
-      reason: "image jointe à la requête",
+      reason: "image attached to request",
       source: "heuristic",
     }
   }
   const normalized = normalizeText(raw)
   if (!normalized.trim()) {
-    return { task: "quick", confidence: 0, matched: [], hasImages: false, reason: "aucun texte", source: "heuristic" }
+    return { task: "quick", confidence: 0, matched: [], hasImages: false, reason: "no text", source: "heuristic" }
   }
 
   const scores = new Map<OrchestratorTask, number>()
@@ -509,7 +509,7 @@ export function classifyTask(text: string, options: { hasImages?: boolean } = {}
   }
   if (/```|~~~/.test(raw)) {
     scores.set("code", (scores.get("code") ?? 0) + 5)
-    matches.set("code", [...(matches.get("code") ?? []), "bloc de code"])
+    matches.set("code", [...(matches.get("code") ?? []), "code block"])
   }
 
   let bestTask: OrchestratorTask = "quick"
@@ -527,7 +527,7 @@ export function classifyTask(text: string, options: { hasImages?: boolean } = {}
       confidence: 0,
       matched: [],
       hasImages: false,
-      reason: "aucun signal de tâche fort",
+      reason: "no strong task signal",
       source: "heuristic",
     }
   }
@@ -537,7 +537,7 @@ export function classifyTask(text: string, options: { hasImages?: boolean } = {}
     confidence: Math.min(1, bestScore / 8),
     matched,
     hasImages: false,
-    reason: `mots-clés : ${matched.join(", ")}`,
+    reason: `keywords: ${matched.join(", ")}`,
     source: "heuristic",
   }
 }
@@ -806,29 +806,29 @@ function estimatePromptTokens(text: string | undefined): number {
 
 function requirementText(requirements: Requirements): string {
   const parts: string[] = []
-  if (requirements.needsTools) parts.push("outils")
-  if (requirements.needsVision) parts.push("entrée image")
-  parts.push(`contexte ≥ ${Math.ceil(requirements.minContext / 1000)} k`)
-  parts.push(`sortie ≥ ${Math.ceil(requirements.outputTokens)} tokens`)
+  if (requirements.needsTools) parts.push("tools")
+  if (requirements.needsVision) parts.push("image input")
+  parts.push(`context ≥ ${Math.ceil(requirements.minContext / 1000)} k`)
+  parts.push(`output ≥ ${Math.ceil(requirements.outputTokens)} tokens`)
   return parts.join(", ")
 }
 
 type CandidateCheck = { ok: true; baseCost: OrchestratorCostTier } | { ok: false; reason: string }
 
 function checkCandidate(model: OrchestratorModelInfo, requirements: Requirements): CandidateCheck {
-  if (model.type && model.type !== "chat") return { ok: false, reason: "type non chat" }
-  if (model.status === "deprecated") return { ok: false, reason: "modèle déprécié" }
+  if (model.type && model.type !== "chat") return { ok: false, reason: "non-chat model" }
+  if (model.status === "deprecated") return { ok: false, reason: "deprecated model" }
   const baseCost = costForInput(model, Math.max(1, requirements.inputTokens))
-  if (!baseCost) return { ok: false, reason: "tarif inconnu" }
+  if (!baseCost) return { ok: false, reason: "unknown pricing" }
   if (model.contextLength > 0 && model.contextLength < requirements.minContext) {
-    return { ok: false, reason: `contexte ${Math.round(model.contextLength / 1000)} k < ${Math.round(requirements.minContext / 1000)} k` }
+    return { ok: false, reason: `context ${Math.round(model.contextLength / 1000)} k < ${Math.round(requirements.minContext / 1000)} k` }
   }
   if (model.maxOutputTokens !== undefined && model.maxOutputTokens > 0 && model.maxOutputTokens < requirements.outputTokens) {
-    return { ok: false, reason: `sortie max ${model.maxOutputTokens} < ${Math.ceil(requirements.outputTokens)}` }
+    return { ok: false, reason: `max output ${model.maxOutputTokens} < ${Math.ceil(requirements.outputTokens)}` }
   }
-  if (requirements.needsTools && !model.tools) return { ok: false, reason: "outils non supportés" }
+  if (requirements.needsTools && !model.tools) return { ok: false, reason: "tools not supported" }
   if (requirements.needsVision && !(model.inputModalities ?? []).includes("image")) {
-    return { ok: false, reason: "entrée image non supportée" }
+    return { ok: false, reason: "image input not supported" }
   }
   return { ok: true, baseCost }
 }
@@ -964,22 +964,22 @@ export function routeModel(request: RouteModelRequest): RouteModelResult {
       confidence: 1,
       matched: [],
       hasImages: request.hasImages === true,
-      reason: "tâche imposée",
+      reason: "forced task",
       source: "explicit",
     }
   } else if (request.kind === "title") {
-    classification = { task: "quick", confidence: 1, matched: [], hasImages: false, reason: "requête de titre", source: "kind" }
+    classification = { task: "quick", confidence: 1, matched: [], hasImages: false, reason: "title request", source: "kind" }
   } else if (request.kind === "compaction") {
     classification = {
       task: "summarization",
       confidence: 1,
       matched: [],
       hasImages: false,
-      reason: "requête de compactage",
+      reason: "compaction request",
       source: "kind",
     }
   } else if (request.kind === "generate") {
-    classification = { task: "quick", confidence: 1, matched: [], hasImages: false, reason: "requête générée", source: "kind" }
+    classification = { task: "quick", confidence: 1, matched: [], hasImages: false, reason: "generated request", source: "kind" }
   } else {
     classification = classifyTask(request.prompt ?? "", { hasImages: request.hasImages === true })
   }
@@ -1017,7 +1017,7 @@ export function routeModel(request: RouteModelRequest): RouteModelResult {
   }
 
   if (!providerID) {
-    return { ...baseResult, alternatives: [], eligibleCount: 0, promoEligibleCount: 0, error: "Fournisseur introuvable." }
+    return { ...baseResult, alternatives: [], eligibleCount: 0, promoEligibleCount: 0, error: "Provider not found." }
   }
 
   const providerModels = request.models.filter(
@@ -1033,7 +1033,7 @@ export function routeModel(request: RouteModelRequest): RouteModelResult {
   if (override) {
     const forcedModel = providerModels.find((model) => matchesRouteOverride(model, override, providerID))
     if (!forcedModel) {
-      forcedNote = `route forcée « ${override} » introuvable pour ${task}`
+      forcedNote = `forced route "${override}" not found for ${task}`
     } else {
       const check = checkCandidate(forcedModel, requirements)
       if (check.ok) {
@@ -1041,7 +1041,7 @@ export function routeModel(request: RouteModelRequest): RouteModelResult {
         const clean: SelectedModel = {
           ...withoutInternal(evaluatedForced),
           forced: true,
-          reason: `route forcée (${task})`,
+          reason: `forced route (${task})`,
         }
         return {
           ...baseResult,
@@ -1053,7 +1053,7 @@ export function routeModel(request: RouteModelRequest): RouteModelResult {
           forcedRoute: override,
         }
       }
-      forcedNote = `route forcée « ${override} » ignorée (${check.reason})`
+      forcedNote = `forced route "${override}" ignored (${check.reason})`
     }
   }
 
@@ -1072,7 +1072,7 @@ export function routeModel(request: RouteModelRequest): RouteModelResult {
   if (ranked.length === 0) {
     const details = requirementText(requirements)
     const error = [
-      `Aucun modèle éligible pour « ${ORCHESTRATOR_TASK_LABELS[task]} » (${details}).`,
+      `No eligible model for "${ORCHESTRATOR_TASK_LABELS[task]}" (${details}).`,
       forcedNote,
     ]
       .filter(Boolean)
@@ -1090,11 +1090,11 @@ export function routeModel(request: RouteModelRequest): RouteModelResult {
   const leader = ranked[0]
   let reason: string
   if (usePromoPool) {
-    reason = `promo la moins chère (-${leader.discountPercent} %)`
+    reason = `cheapest promo (-${leader.discountPercent}%)`
   } else if (request.mode === "promo") {
-    reason = "aucune promo éligible : modèle le moins cher"
+    reason = "no eligible promo: cheapest model"
   } else {
-    reason = leader.promo ? `mode éco : le moins cher (promo -${leader.discountPercent} %)` : "mode éco : le moins cher"
+    reason = leader.promo ? `eco mode: cheapest (promo -${leader.discountPercent}%)` : "eco mode: cheapest"
   }
   if (forcedNote) reason = `${reason} · ${forcedNote}`
   leader.reason = reason

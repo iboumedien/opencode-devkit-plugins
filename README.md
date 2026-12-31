@@ -1,49 +1,49 @@
 # opencode-devkit-plugins
 
-Collection de plugins **OpenCode V2** pour le terminal (TUI) et les agents : crédit/gestion OpenRouter, plan de développement vivant et suivi du contexte/mémoire avec compteurs par modèle.
+A collection of **OpenCode V2** plugins for the terminal (TUI) and agents: OpenRouter credit & model routing, a living development plan board, and context/memory tracking with per-model counters.
 
-Chaque plugin est un package local autonome (partie serveur `@opencode/plugin` + partie TUI `@opencode/plugin/tui`) à déclarer dans `plugins` de `opencode.json(c)`.
+Each plugin is a self-contained local package (a `@opencode/plugin` server part + a `@opencode/plugin/tui` TUI part) that you declare in the `plugins` array of `opencode.json(c)`.
 
-| Plugin | Dossier | Commande | Ce qu'il apporte |
+| Plugin | Folder | Command | What it brings |
 | --- | --- | --- | --- |
-| **OpenRouter — crédit & usage** | [`openrouter-plugin/`](openrouter-plugin/) | `/openrouter` | Crédit restant/consommé, usage local et compte par modèle, promotions, orchestrateur de modèles promo/éco |
-| **Plan de développement** | [`plan-board-plugin/`](plan-board-plugin/) | `/plan` | Plan vivant par projet : phases, tâches, statuts, priorités, notes et agents responsables (`plan_update`, `plan_get`) |
-| **Contexte & mémoire** | [`context-memory-plugin/`](context-memory-plugin/) | `/contexte` | Jauge du contexte, seuil de compaction, cache, empreinte mémoire/instructions, répartition par catégorie et compteurs par modèle |
+| **OpenRouter — credit & usage** | [`openrouter-plugin/`](openrouter-plugin/) | `/openrouter` | Remaining/spent credit, local and account usage per model, promotions, promo/eco model orchestrator |
+| **Development plan** | [`plan-board-plugin/`](plan-board-plugin/) | `/plan` | Living per-project plan: phases, tasks, statuses, priorities, notes and responsible agents (`plan_update`, `plan_get`) |
+| **Context & memory** | [`context-memory-plugin/`](context-memory-plugin/) | `/context` | Context gauge, compaction threshold, cache, memory/instructions footprint, breakdown by category and per-model counters |
 
 ## Screenshots
 
-### OpenRouter — crédit & usage (`/openrouter`)
+### OpenRouter — credit & usage (`/openrouter`)
 
-![Panneau OpenRouter](screenshots/openrouter-dashboard.png)
+![OpenRouter panel](screenshots/openrouter-dashboard.png)
 
-### Plan de développement (`/plan`)
+### Development plan (`/plan`)
 
-![Panneau Plan de développement](screenshots/plan-board-dashboard.png)
+![Development plan panel](screenshots/plan-board-dashboard.png)
 
-### Contexte & mémoire (`/contexte`)
+### Context & memory (`/context`)
 
-![Panneau Contexte & mémoire](screenshots/context-memory-dashboard.png)
+![Context & memory panel](screenshots/context-memory-dashboard.png)
 
 ## Installation
 
-Ajoutez les dossiers des plugins dans `plugins` de votre `opencode.json(c)` :
+Add the plugin folders to `plugins` in your `opencode.json(c)`:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
-    "C:/chemin/vers/opencode-devkit-plugins/openrouter-plugin",
-    "C:/chemin/vers/opencode-devkit-plugins/plan-board-plugin",
-    "C:/chemin/vers/opencode-devkit-plugins/context-memory-plugin"
+    "C:/path/to/opencode-devkit-plugins/openrouter-plugin",
+    "C:/path/to/opencode-devkit-plugins/plan-board-plugin",
+    "C:/path/to/opencode-devkit-plugins/context-memory-plugin"
   ]
 }
 ```
 
-La configuration est rechargée à chaud, sans redémarrage.
+Configuration reloads live, without restarting OpenCode.
 
-## Développement
+## Development
 
-Chaque plugin possède ses propres dépendances et scripts :
+Each plugin has its own dependencies and scripts:
 
 ```bash
 cd openrouter-plugin && bun install && bun test && bun run typecheck
@@ -51,12 +51,12 @@ cd plan-board-plugin && bun install && bun test && bun run typecheck
 cd context-memory-plugin && bun install && bun test && bun run typecheck
 ```
 
-Les aperçus TUI se rendent avec `test/ui-preview.tsx` dans chaque plugin, par exemple :
+TUI previews render with `test/ui-preview.tsx` in each plugin, for example:
 
 ```bash
 bun --preload @opentui/solid/preload test/ui-preview.tsx panel 112 58
 ```
 
-## Licence
+## License
 
-MIT — voir `LICENSE` dans chaque plugin.
+MIT — see `LICENSE` in each plugin.

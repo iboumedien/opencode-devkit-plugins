@@ -89,7 +89,7 @@ interface ModelResolveInput {
   model: { id: string; providerID: string; variant?: string }
 }
 const ANALYTICS_UNAVAILABLE =
-  "Usage par modèle du compte indisponible : ajoutez une clé de gestion OpenRouter (option managementKey ou variable OPENROUTER_MANAGEMENT_KEY)."
+  "Account per-model usage unavailable: add an OpenRouter management key (managementKey option or OPENROUTER_MANAGEMENT_KEY environment variable)."
 
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message
@@ -319,14 +319,14 @@ export default Plugin.define({
           after = page.next
         } while (after)
       } catch (error) {
-        console.warn(`${LOG_PREFIX} impossible de charger l'historique local : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} failed to load local history: ${errorText(error)}`)
       }
 
       try {
         const saved = parseBackfill(await ctx.storage.get(BACKFILL_KEY))
         if (saved) backfill = saved
       } catch (error) {
-        console.warn(`${LOG_PREFIX} impossible de charger l'état d'import : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} failed to load import state: ${errorText(error)}`)
       }
 
       if (!options.backfill && backfill.status !== "done") {
@@ -347,7 +347,7 @@ export default Plugin.define({
       persistChain = persistChain
         .then(() => ctx.storage.set(`${STEP_PREFIX}${record.id}`, record as unknown as StoredJson))
         .catch((error) => {
-          console.warn(`${LOG_PREFIX} impossible d'enregistrer l'usage local : ${errorText(error)}`)
+          console.warn(`${LOG_PREFIX} failed to save local usage: ${errorText(error)}`)
         })
     }
 
@@ -633,7 +633,7 @@ export default Plugin.define({
       if (!force && nextRemoteAt > 0 && Date.now() < nextRemoteAt) return
       refreshPromise = doRefresh(force)
         .catch((error) => {
-          errors.general = `Erreur interne du plugin OpenRouter : ${errorText(error)}`
+          errors.general = `OpenRouter plugin internal error: ${errorText(error)}`
           fetchedAt = Date.now()
         })
         .finally(() => {
@@ -698,7 +698,7 @@ export default Plugin.define({
         orchestratorModelError = undefined
       } catch (error) {
         availableModelsAt = Date.now()
-        orchestratorModelError = `Liste des modèles OpenCode indisponible : ${errorText(error)}`
+        orchestratorModelError = `OpenCode model list unavailable: ${errorText(error)}`
       }
       return availableModels
     }
@@ -723,7 +723,7 @@ export default Plugin.define({
         }
         orchestratorRoutes = routes
       } catch (error) {
-        orchestratorModelError = `Routes de l'orchestrateur indisponibles : ${errorText(error)}`
+        orchestratorModelError = `Orchestrator routes unavailable: ${errorText(error)}`
         orchestratorRoutes = []
       } finally {
         orchestratorUpdatedAt = Date.now()
@@ -854,8 +854,8 @@ export default Plugin.define({
         const reason = selected
           ? changed
             ? selected.reason
-            : `${selected.reason} · déjà sélectionné`
-          : (result.error ?? "aucun modèle éligible")
+            : `${selected.reason} · already selected`
+          : (result.error ?? "no eligible model")
         const decision: OrchestratorDecision = {
           at: Date.now(),
           sessionID: input.sessionID,
@@ -877,7 +877,7 @@ export default Plugin.define({
         lastDecision = decision
         emitUpdated()
       } catch (error) {
-        console.warn(`${LOG_PREFIX} orchestrateur : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} orchestrator: ${errorText(error)}`)
       }
     }
 
@@ -1014,7 +1014,7 @@ export default Plugin.define({
           }
         } catch (error) {
           if (!controller.signal.aborted) {
-            console.warn(`${LOG_PREFIX} flux d'événements interrompu : ${errorText(error)}`)
+            console.warn(`${LOG_PREFIX} event stream interrupted: ${errorText(error)}`)
           }
         }
       })()
@@ -1071,7 +1071,7 @@ export default Plugin.define({
                   if (upsertRecord(record)) imported += 1
                 }
               } catch (error) {
-                console.warn(`${LOG_PREFIX} session ${session.id} ignorée pendant l'import : ${errorText(error)}`)
+                console.warn(`${LOG_PREFIX} session ${session.id} skipped during import: ${errorText(error)}`)
               }
             }
             if (scanned % 10 === 0) {
@@ -1110,7 +1110,7 @@ export default Plugin.define({
       try {
         await ctx.storage.set(BACKFILL_KEY, backfill as unknown as StoredJson)
       } catch (error) {
-        console.warn(`${LOG_PREFIX} impossible d'enregistrer l'état d'import : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} failed to save import state: ${errorText(error)}`)
       }
       emitUpdated()
     }
@@ -1374,7 +1374,7 @@ export default Plugin.define({
           if (args.apply === true && result.selected) {
             const sessionID = context.sessionID
             if (!sessionID) {
-              applyError = "session inconnue"
+              applyError = "unknown session"
             } else {
               try {
                 await ctx.session.switchModel({
@@ -1424,7 +1424,7 @@ export default Plugin.define({
       )
       orchestratorHooks.push(resolveRegistration)
     } catch (error) {
-      orchestratorHookError = `Hooks de l'orchestrateur indisponibles : ${errorText(error)}`
+      orchestratorHookError = `Orchestrator hooks unavailable: ${errorText(error)}`
       console.warn(`${LOG_PREFIX} ${orchestratorHookError}`)
     }
 
@@ -1434,7 +1434,7 @@ export default Plugin.define({
       emitUpdated()
     })
     void initialRefresh.catch(() => {})
-    void runBackfill().catch((error) => console.warn(`${LOG_PREFIX} import initial : ${errorText(error)}`))
+    void runBackfill().catch((error) => console.warn(`${LOG_PREFIX} initial import: ${errorText(error)}`))
 
     const periodicTimer = setInterval(() => {
       void refreshAndEmit(false).catch(() => {})

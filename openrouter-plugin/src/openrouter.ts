@@ -61,30 +61,30 @@ function joinUrl(baseUrl: string, path: string): string {
 function errorMessage(kind: ApiErrorKind, status: number | undefined, detail: string | undefined, context: ApiContext): string {
   switch (kind) {
     case "unauthorized":
-      return "Clé API OpenRouter invalide ou révoquée."
+      return "Invalid or revoked OpenRouter API key."
     case "forbidden":
       if (context === "analytics") {
-        return "Usage par modèle du compte indisponible : une clé de gestion OpenRouter est requise (option managementKey ou variable OPENROUTER_MANAGEMENT_KEY)."
+        return "Account per-model usage unavailable: an OpenRouter management key is required (managementKey option or OPENROUTER_MANAGEMENT_KEY environment variable)."
       }
       if (context === "credits") {
-        return "Solde du compte indisponible avec cette clé : une clé de gestion (ou une clé admin) est requise. Le plafond de la clé reste affiché."
+        return "Account balance unavailable with this key: a management key (or an admin key) is required. The key cap is still displayed."
       }
       if (context === "promos") {
-        return "Liste des promotions OpenRouter indisponible : accès refusé par OpenRouter."
+        return "OpenRouter promotions list unavailable: access denied by OpenRouter."
       }
-      return "Accès refusé par OpenRouter pour cette clé."
+      return "Access denied by OpenRouter for this key."
     case "rate_limited":
-      return "Limite de requêtes OpenRouter atteinte ; nouvelle tentative automatique dans un instant."
+      return "OpenRouter rate limit reached; retrying automatically shortly."
     case "timeout":
-      return "OpenRouter n'a pas répondu à temps (délai dépassé)."
+      return "OpenRouter did not respond in time (timeout)."
     case "network":
-      return "OpenRouter injoignable (réseau indisponible ou requête annulée)."
+      return "OpenRouter unreachable (network unavailable or request cancelled)."
     case "server":
-      return `OpenRouter a renvoyé une erreur serveur (HTTP ${status ?? "?"}).`
+      return `OpenRouter returned a server error (HTTP ${status ?? "?"}).`
     case "invalid":
-      return `Réponse OpenRouter invalide${detail ? ` : ${detail}` : ""}.`
+      return `Invalid OpenRouter response${detail ? `: ${detail}` : ""}.`
     case "http":
-      return `Erreur OpenRouter (HTTP ${status ?? "?"})${detail ? ` : ${detail}` : ""}.`
+      return `OpenRouter error (HTTP ${status ?? "?"})${detail ? `: ${detail}` : ""}.`
   }
 }
 
@@ -188,7 +188,7 @@ async function requestJson<T>(options: RequestOptions): Promise<ApiResult<T>> {
         ok: false,
         error: {
           kind: "invalid",
-          message: errorMessage("invalid", undefined, "corps JSON absent", options.context),
+          message: errorMessage("invalid", undefined, "missing JSON body", options.context),
         },
       }
     }
@@ -253,7 +253,7 @@ export async function fetchKey(apiKey: string, options: OpenRouterRequestOptions
   if (!data) {
     return {
       ok: false,
-      error: { kind: "invalid", message: errorMessage("invalid", undefined, "champ data manquant", "key") },
+      error: { kind: "invalid", message: errorMessage("invalid", undefined, "missing data field", "key") },
     }
   }
 
@@ -299,7 +299,7 @@ export async function fetchCredits(apiKey: string, options: OpenRouterRequestOpt
   if (!data) {
     return {
       ok: false,
-      error: { kind: "invalid", message: errorMessage("invalid", undefined, "champ data manquant", "credits") },
+      error: { kind: "invalid", message: errorMessage("invalid", undefined, "missing data field", "credits") },
     }
   }
   const totalCredits = toNumber(data.total_credits)
@@ -367,13 +367,13 @@ export async function fetchAccountUsage(
   if (!data || !Array.isArray(rows)) {
     return {
       ok: false,
-      error: { kind: "invalid", message: errorMessage("invalid", undefined, "résultat analytique illisible", "analytics") },
+      error: { kind: "invalid", message: errorMessage("invalid", undefined, "unreadable analytics result", "analytics") },
     }
   }
 
   const models: AccountModelUsage[] = rows.map((row) => {
     const record = asRecord(row) ?? {}
-    const model = toNullableString(record.model) ?? "(modèle inconnu)"
+    const model = toNullableString(record.model) ?? "(unknown model)"
     const costUsd = toNumber(record.total_usage)
     return {
       model,
@@ -437,7 +437,7 @@ export async function fetchPromos(options: OpenRouterRequestOptions = {}): Promi
   if (!data || !Array.isArray(rows)) {
     return {
       ok: false,
-      error: { kind: "invalid", message: errorMessage("invalid", undefined, "liste des promotions absente", "promos") },
+      error: { kind: "invalid", message: errorMessage("invalid", undefined, "promotion list missing", "promos") },
     }
   }
 

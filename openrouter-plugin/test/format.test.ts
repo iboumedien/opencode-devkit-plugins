@@ -97,47 +97,47 @@ function makeSnapshot(overrides: Partial<Snapshot> = {}): Snapshot {
 describe("formatting helpers", () => {
   test("formatDiscount keeps integers clean and one decimal for fractional promotions", () => {
     expect(formatDiscount(70)).toBe("70")
-    expect(formatDiscount(12.5)).toBe("12,5")
-    expect(formatDiscount(0.5)).toBe("0,5")
+    expect(formatDiscount(12.5)).toBe("12.5")
+    expect(formatDiscount(0.5)).toBe("0.5")
   })
 
   test("formatUsd keeps precision useful for micro spend", () => {
-    expect(formatUsd(0)).toBe("0,00 $")
-    expect(formatUsd(15.475720981)).toBe("15,48 $")
-    expect(formatUsd(3.407457697)).toBe("3,41 $")
-    expect(formatUsd(0.145694176)).toBe("0,15 $")
-    expect(formatUsd(0.015)).toBe("0,015 $")
-    expect(formatUsd(0.0042)).toBe("0,0042 $")
-    expect(formatUsd(0.0000123)).toBe("0,000012 $")
+    expect(formatUsd(0)).toBe("0.00 $")
+    expect(formatUsd(15.475720981)).toBe("15.48 $")
+    expect(formatUsd(3.407457697)).toBe("3.41 $")
+    expect(formatUsd(0.145694176)).toBe("0.15 $")
+    expect(formatUsd(0.015)).toBe("0.015 $")
+    expect(formatUsd(0.0042)).toBe("0.0042 $")
+    expect(formatUsd(0.0000123)).toBe("0.000012 $")
     expect(formatUsd(null)).toBe("—")
-    expect(formatUsdFixed(15.475720981)).toBe("15,48 $")
+    expect(formatUsdFixed(15.475720981)).toBe("15.48 $")
   })
 
   test("tokens, percentages and relative time", () => {
     expect(formatTokens(999)).toBe("999")
-    expect(formatTokens(12_345)).toContain("12,3")
-    expect(formatTokens(1_234_567)).toContain("1,2")
-    expect(formatPercent(0.256)).toBe("25,6 %")
+    expect(formatTokens(12_345)).toContain("12.3")
+    expect(formatTokens(1_234_567)).toContain("1.2")
+    expect(formatPercent(0.256)).toBe("25.6%")
     const now = 1_000_000
-    expect(formatRelativeTime(now - 2_000, now)).toBe("à l'instant")
-    expect(formatRelativeTime(now - 12_000, now)).toBe("il y a 12 s")
-    expect(formatRelativeTime(now - 180_000, now)).toBe("il y a 3 min")
-    expect(formatRelativeTime(now - 7_200_000, now)).toBe("il y a 2 h")
-    expect(formatRelativeTime(null, now)).toBe("jamais")
+    expect(formatRelativeTime(now - 2_000, now)).toBe("just now")
+    expect(formatRelativeTime(now - 12_000, now)).toBe("12s ago")
+    expect(formatRelativeTime(now - 180_000, now)).toBe("3 min ago")
+    expect(formatRelativeTime(now - 7_200_000, now)).toBe("2h ago")
+    expect(formatRelativeTime(null, now)).toBe("never")
   })
 
   test("shortModel keeps the author when it fits, then falls back to the model slug", () => {
     expect(shortModel("openai/gpt-6.3-astra", 28)).toBe("openai/gpt-6.3-astra")
     expect(shortModel("openai/gpt-6.3-astra", 16)).toBe("gpt-6.3-astra")
     expect(shortModel("deepseek/deepseek-v4.1-flash-1214", 22)).toBe("deepseek-v4.1-flash-1…")
-    expect(shortModel("", 10)).toBe("(modèle inconnu)")
+    expect(shortModel("", 10)).toBe("(unknown model)")
   })
 
   test("backfillLabel describes import states", () => {
-    expect(backfillLabel({ status: "pending", scannedSessions: 0, importedMessages: 0 })).toContain("en attente")
+    expect(backfillLabel({ status: "pending", scannedSessions: 0, importedMessages: 0 })).toContain("pending")
     expect(backfillLabel({ status: "running", scannedSessions: 10, importedMessages: 2 })).toContain("10 session")
     expect(backfillLabel({ status: "done", scannedSessions: 12, importedMessages: 48 })).toContain("12 session")
-    expect(backfillLabel({ status: "skipped", scannedSessions: 0, importedMessages: 0 })).toContain("désactivé")
+    expect(backfillLabel({ status: "skipped", scannedSessions: 0, importedMessages: 0 })).toContain("disabled")
     expect(backfillLabel({ status: "failed", scannedSessions: 3, importedMessages: 1, error: "boom" })).toContain("boom")
   })
 })
@@ -173,26 +173,26 @@ describe("creditSummary", () => {
 describe("tool text reports", () => {
   test("buildBalanceText reports remaining, consumed, key cap and local tracking", () => {
     const text = buildBalanceText(makeSnapshot())
-    expect(text).toContain("Crédit restant (en cours, compte)")
-    expect(text).toContain("15,48 $")
-    expect(text).toContain("Crédit consommé (compte)")
-    expect(text).toContain("4,52 $")
-    expect(text).toContain("Plafond de la clé")
-    expect(text).toContain("26,32 $")
-    expect(text).toContain("Dépenses de la clé")
-    expect(text).toContain("Suivi local OpenCode")
-    expect(text).toContain("3 requête(s)")
+    expect(text).toContain("Remaining credit (current, account)")
+    expect(text).toContain("15.48 $")
+    expect(text).toContain("Consumed credit (account)")
+    expect(text).toContain("4.52 $")
+    expect(text).toContain("Key cap")
+    expect(text).toContain("26.32 $")
+    expect(text).toContain("Key spend")
+    expect(text).toContain("OpenCode local tracking")
+    expect(text).toContain("3 request(s)")
   })
 
   test("buildBalanceText explains fallbacks and missing keys", () => {
     const withoutAccount = buildBalanceText(
       makeSnapshot({
         account: undefined,
-        errors: { credits: "Solde du compte indisponible avec cette clé." },
+        errors: { credits: "Account balance unavailable with this key." },
       }),
     )
-    expect(withoutAccount).toContain("Crédit restant (en cours, plafond de la clé)")
-    expect(withoutAccount).toContain("> Solde du compte indisponible")
+    expect(withoutAccount).toContain("Remaining credit (current, key cap)")
+    expect(withoutAccount).toContain("> Account balance unavailable")
 
     const noKey = buildBalanceText(
       makeSnapshot({
@@ -201,7 +201,7 @@ describe("tool text reports", () => {
         source: { baseUrl: "https://openrouter.ai/api/v1", hasApiKey: false, hasManagementKey: false, keyOrigin: "none" },
       }),
     )
-    expect(noKey).toContain("Aucune clé OpenRouter détectée")
+    expect(noKey).toContain("No OpenRouter key detected")
   })
 
   test("buildUsageText renders local and account tables with a limit", () => {
@@ -221,22 +221,22 @@ describe("tool text reports", () => {
     })
 
     const both = buildUsageText(snapshot, { limit: 1 })
-    expect(both).toContain("### OpenCode (suivi local)")
-    expect(both).toContain("### Compte OpenRouter (mois en cours, UTC)")
+    expect(both).toContain("### OpenCode (local tracking)")
+    expect(both).toContain("### OpenRouter account (current month, UTC)")
     expect(both).toContain("`openai/gpt-6.3-astra`")
-    expect(both).toContain("… et 1 autre(s) modèle(s) pour 0,30 $ au total.")
-    expect(both).toContain("… et 1 autre(s) modèle(s) (liste tronquée par la limite de 1).")
-    expect(both).toContain("| 80 % |")
-    expect(both).toContain("| 83,3 % |")
+    expect(both).toContain("… and 1 more model(s) for 0.30 $ total.")
+    expect(both).toContain("… and 1 more model(s) (list truncated by limit 1).")
+    expect(both).toContain("| 80% |")
+    expect(both).toContain("| 83.3% |")
 
     const localOnly = buildUsageText(snapshot, { source: "local", limit: 10 })
-    expect(localOnly).toContain("### OpenCode (suivi local)")
-    expect(localOnly).not.toContain("### Compte OpenRouter")
+    expect(localOnly).toContain("### OpenCode (local tracking)")
+    expect(localOnly).not.toContain("### OpenRouter account")
 
-    const withoutAnalytics = buildUsageText(makeSnapshot({ errors: { analytics: "Clé de gestion requise." } }), {
+    const withoutAnalytics = buildUsageText(makeSnapshot({ errors: { analytics: "Management key required." } }), {
       source: "account",
     })
-    expect(withoutAnalytics).toContain("Clé de gestion requise.")
+    expect(withoutAnalytics).toContain("Management key required.")
 
     const defaultHint = buildUsageText(makeSnapshot(), { source: "account" })
     expect(defaultHint).toContain("managementKey")
@@ -270,33 +270,33 @@ describe("tool text reports", () => {
     })
 
     const text = buildPromosText(snapshot)
-    expect(text).toContain("## Modèles OpenRouter en promotion")
-    expect(text).toContain("8 modèle(s) en promotion · remise la plus forte d'abord")
-    expect(text).toContain("| `upstage/solar-mini-4-5` | -70 % | 0,030 $ | 0,12 $ |")
-    expect(text).toContain("| `tencent/hy4.1-flash` | -50 % | 0,035 $ | 0,14 $ |")
+    expect(text).toContain("## OpenRouter models on promotion")
+    expect(text).toContain("8 model(s) on promotion · largest discount first")
+    expect(text).toContain("| `upstage/solar-mini-4-5` | -70% | 0.030 $ | 0.12 $ |")
+    expect(text).toContain("| `tencent/hy4.1-flash` | -50% | 0.035 $ | 0.14 $ |")
     // Default limit is 5, and rows are ordered by discount then popularity.
     const order = ["upstage/solar-mini-4-5", "tencent/hy4.1-flash", "qwen/qwen4-35b-a3b", "mistralai/mistral-5-flash", "xiaomi/mimo-v2.6-flash"]
     const positions = order.map((id) => text.indexOf(`\`${id}\``))
     expect(positions.every((position) => position >= 0)).toBe(true)
     expect([...positions].sort((a, b) => a - b)).toEqual(positions)
     expect(text).not.toContain("tencent/hy4`")
-    expect(text).toContain("… et 3 autre(s) modèle(s) en promotion (limite : 5).")
+    expect(text).toContain("… and 3 more model(s) on promotion (limit: 5).")
 
     const byPopularity = buildPromosText(snapshot, { sort: "popularity", limit: 1 })
-    expect(byPopularity).toContain("les plus utilisés d'abord")
-    expect(byPopularity.indexOf("`upstage/solar-mini-4-5`")).toBeGreaterThan(byPopularity.indexOf("| Modèle |"))
+    expect(byPopularity).toContain("most used first")
+    expect(byPopularity.indexOf("`upstage/solar-mini-4-5`")).toBeGreaterThan(byPopularity.indexOf("| Model |"))
     expect(byPopularity).not.toContain("`tencent/hy4.1-flash`")
-    expect(byPopularity).toContain("… et 7 autre(s) modèle(s) en promotion (limite : 1).")
+    expect(byPopularity).toContain("… and 7 more model(s) on promotion (limit: 1).")
   })
 
   test("buildPromosText reports missing or empty promotions", () => {
-    expect(buildPromosText(makeSnapshot({ errors: { promos: "Accès refusé par OpenRouter." } }))).toContain(
-      "Accès refusé par OpenRouter.",
+    expect(buildPromosText(makeSnapshot({ errors: { promos: "Access denied by OpenRouter." } }))).toContain(
+      "Access denied by OpenRouter.",
     )
-    expect(buildPromosText(makeSnapshot())).toContain("indisponible")
+    expect(buildPromosText(makeSnapshot())).toContain("unavailable")
     expect(
       buildPromosText(makeSnapshot({ promos: { fetchedAt: 1, totalDiscounted: 0, models: [] } })),
-    ).toContain("Aucun modèle en promotion")
+    ).toContain("No models on promotion")
   })
 })
 
@@ -315,7 +315,7 @@ describe("orchestrator text reports", () => {
     estimatedInputTokens: 1800,
     estimatedOutputTokens: 250,
     contextLength: 128_000,
-    reason: "promo la moins chère (-70 %)",
+    reason: "cheapest promo (-70%)",
     ...overrides,
   })
 
@@ -329,7 +329,7 @@ describe("orchestrator text reports", () => {
         applyTo: ["primary", "compaction", "title", "generate"],
         configuredRoutes: { code: "openai/gpt-6.3-astra" },
         routes: [
-          route({ task: "quick", label: "Rapide", modelID: "upstage/solar-mini-4-5", discountPercent: 70 }),
+          route({ task: "quick", label: "Quick", modelID: "upstage/solar-mini-4-5", discountPercent: 70 }),
           route({
             task: "code",
             label: "Code",
@@ -341,7 +341,7 @@ describe("orchestrator text reports", () => {
             discountPercent: 0,
             promo: false,
             forced: true,
-            reason: "route forcée (code)",
+            reason: "forced route (code)",
           }),
           route({
             task: "vision",
@@ -366,24 +366,24 @@ describe("orchestrator text reports", () => {
           discountPercent: 40,
           estimatedCostUsd: 0.0012,
           listCostUsd: 0.002,
-          reason: "promo la moins chère (-40 %)",
+          reason: "cheapest promo (-40%)",
           source: "prompt",
         },
       },
     })
     const text = buildOrchestratorText(snapshot)
-    expect(text).toContain("## Orchestrateur de modèles OpenRouter")
-    expect(text).toContain("Activé · mode promo (la moins chère en promotion)")
-    expect(text).toContain("3 tâche(s) routée(s)")
-    expect(text).toContain("Modèle choisi : `vendor/output-cheap` — Vendor Output Cheap · tâche Code · promo -40 %")
-    expect(text).toContain("Routes forcées : code → `openai/gpt-6.3-astra`")
-    expect(text).toContain("| Rapide | `upstage/solar-mini-4-5` | -70 % | 0,030 $ | 0,12 $ | 0,0002 $ |")
-    expect(text).toContain("| Code (forcée) | `openai/gpt-6.3-astra` | — | 2,50 $ | 10,00 $ | 0,030 $ |")
-    expect(text).toContain("| Vision | `vendor/vision-model` | -12,5 % |")
+    expect(text).toContain("## OpenRouter model orchestrator")
+    expect(text).toContain("Enabled · mode promo (cheapest on promotion)")
+    expect(text).toContain("3 task(s) routed")
+    expect(text).toContain("Chosen model: `vendor/output-cheap` — Vendor Output Cheap · task Code · promo -40%")
+    expect(text).toContain("Forced routes: code → `openai/gpt-6.3-astra`")
+    expect(text).toContain("| Quick | `upstage/solar-mini-4-5` | -70% | 0.030 $ | 0.12 $ | 0.0002 $ |")
+    expect(text).toContain("| Code (forced) | `openai/gpt-6.3-astra` | — | 2.50 $ | 10.00 $ | 0.030 $ |")
+    expect(text).toContain("| Vision | `vendor/vision-model` | -12.5% |")
     expect(text).toContain(
-      "Dernière décision : Code (primary) · `openai/gpt-6.3-astra` → `vendor/output-cheap` (Vendor Output Cheap)",
+      "Last decision: Code (primary) · `openai/gpt-6.3-astra` → `vendor/output-cheap` (Vendor Output Cheap)",
     )
-    expect(text).toContain("promo -40 %")
+    expect(text).toContain("promo -40%")
 
     const limited = buildOrchestratorText(snapshot, { limit: 1 })
     expect(limited).toContain("`upstage/solar-mini-4-5`")
@@ -391,7 +391,7 @@ describe("orchestrator text reports", () => {
   })
 
   test("buildOrchestratorText explains disabled, empty, missing and error states", () => {
-    expect(buildOrchestratorText(makeSnapshot())).toContain("Orchestrateur indisponible")
+    expect(buildOrchestratorText(makeSnapshot())).toContain("Orchestrator unavailable")
 
     const disabled = makeSnapshot({
       orchestrator: {
@@ -405,8 +405,8 @@ describe("orchestrator text reports", () => {
       },
     })
     const disabledText = buildOrchestratorText(disabled)
-    expect(disabledText).toContain("Désactivé · mode éco (la moins chère, promo appliquée)")
-    expect(disabledText).toContain("Aucun modèle éligible")
+    expect(disabledText).toContain("Disabled · mode eco (cheapest overall)")
+    expect(disabledText).toContain("No eligible model")
 
     const errored = makeSnapshot({
       orchestrator: {
@@ -417,10 +417,10 @@ describe("orchestrator text reports", () => {
         applyTo: ["primary"],
         configuredRoutes: {},
         routes: [],
-        error: "Liste des modèles OpenCode indisponible.",
+        error: "OpenCode model list unavailable.",
       },
     })
-    expect(buildOrchestratorText(errored)).toContain("> Liste des modèles OpenCode indisponible.")
+    expect(buildOrchestratorText(errored)).toContain("> OpenCode model list unavailable.")
   })
 
   test("buildRouteRecommendationText reports the chosen model, pricing, alternatives and apply status", () => {
@@ -455,27 +455,27 @@ describe("orchestrator text reports", () => {
     const result = routeModel({
       providerID: "openrouter",
       kind: "primary",
-      prompt: "Corrige ce bug TypeScript dans la fonction",
+      prompt: "Fix this TypeScript bug in the function",
       models,
       promos,
       mode: "promo",
       now: Date.UTC(2026, 11, 30, 12, 0, 0),
     })
     const text = buildRouteRecommendationText(result, { applied: true, providerID: "openrouter" })
-    expect(text).toContain("## Orchestrateur OpenRouter — Code")
-    expect(text).toContain("Tâche `code`")
+    expect(text).toContain("## OpenRouter orchestrator — Code")
+    expect(text).toContain("Task `code`")
     expect(text).toContain("mode promo")
-    expect(text).toContain("2 modèle(s) éligible(s), 2 en promo")
-    expect(text).toContain("**Modèle choisi** : `vendor/output-cheap` (promo -40 %)")
-    expect(text).toContain("**Prix effectif** : 0,18 $ / M en entrée · 0,12 $ / M en sortie")
-    expect(text).toContain("**Justification** : promo la moins chère (-40 %)")
-    expect(text).toContain("**Appliqué à la session** : oui")
+    expect(text).toContain("2 eligible model(s), 2 on promo")
+    expect(text).toContain("**Chosen model**: `vendor/output-cheap` (promo -40%)")
+    expect(text).toContain("**Effective price**: 0.18 $ / M input · 0.12 $ / M output")
+    expect(text).toContain("**Reason**: cheapest promo (-40%)")
+    expect(text).toContain("**Applied to session**: yes")
     expect(text).toContain("### Alternatives")
-    expect(text).toContain("| `vendor/input-cheap` | -50 % |")
+    expect(text).toContain("| `vendor/input-cheap` | -50% |")
 
-    const failedApply = buildRouteRecommendationText(result, { applyError: "session introuvable" })
-    expect(failedApply).not.toContain("Appliqué à la session")
-    expect(failedApply).toContain("**Application à la session impossible** : session introuvable")
+    const failedApply = buildRouteRecommendationText(result, { applyError: "session not found" })
+    expect(failedApply).not.toContain("Applied to session")
+    expect(failedApply).toContain("**Could not apply to session**: session not found")
 
     const noModel = routeModel({
       providerID: "openrouter",
@@ -486,7 +486,7 @@ describe("orchestrator text reports", () => {
       mode: "promo",
     })
     const noModelText = buildRouteRecommendationText(noModel)
-    expect(noModelText).toContain("Aucun modèle éligible")
-    expect(noModelText).toContain("entrée image")
+    expect(noModelText).toContain("No eligible model")
+    expect(noModelText).toContain("image input")
   })
 })

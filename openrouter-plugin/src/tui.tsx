@@ -19,7 +19,7 @@ const POLL_INTERVAL_MS = 30_000
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message
   if (typeof error === "string") return error
-  return "erreur inconnue"
+  return "unknown error"
 }
 
 export default Plugin.define({
@@ -61,8 +61,8 @@ export default Plugin.define({
             title: "OpenRouter",
             message:
               remaining <= 0
-                ? "Crédit OpenRouter épuisé."
-                : `Crédit OpenRouter faible : ${formatUsdFixed(remaining)} restant.`,
+                ? "OpenRouter credit exhausted."
+                : `Low OpenRouter credit: ${formatUsdFixed(remaining)} remaining.`,
             variant: "warning",
             duration: 8000,
           })
@@ -89,7 +89,7 @@ export default Plugin.define({
       try {
         const response = await rpc.snapshot({ refresh: force })
         const snapshot = (response as { snapshot?: Snapshot }).snapshot
-        if (!snapshot) throw new Error("réponse vide du plugin serveur")
+        if (!snapshot) throw new Error("empty response from server plugin")
         applySnapshot(snapshot)
         return snapshot
       } catch (error) {
@@ -97,7 +97,7 @@ export default Plugin.define({
           setState("loading", false)
           setState(
             "error",
-            `Plugin serveur OpenRouter indisponible : ${errorText(error)}. Vérifiez que le plugin est activé puis appuyez sur r.`,
+            `OpenRouter server plugin unavailable: ${errorText(error)}. Check that the plugin is enabled, then press r.`,
           )
           scheduleRetry()
         }
@@ -111,22 +111,22 @@ export default Plugin.define({
       try {
         const response = await rpc.snapshot({ refresh: true })
         const snapshot = (response as { snapshot?: Snapshot }).snapshot
-        if (!snapshot) throw new Error("réponse vide du plugin serveur")
+        if (!snapshot) throw new Error("empty response from server plugin")
         applySnapshot(snapshot)
         const remaining = creditSummary(snapshot).remaining
         context.ui.toast.show({
           title: "OpenRouter",
           message:
             remaining === null
-              ? "Crédit actualisé (solde indisponible)."
-              : `Crédit actualisé : ${formatUsdFixed(remaining)} restant.`,
+              ? "Credit refreshed (balance unavailable)."
+              : `Credit refreshed: ${formatUsdFixed(remaining)} remaining.`,
           variant: "success",
           duration: 3000,
         })
       } catch (error) {
         context.ui.toast.show({
           title: "OpenRouter",
-          message: `Actualisation impossible : ${errorText(error)}`,
+          message: `Refresh failed: ${errorText(error)}`,
           variant: "error",
           duration: 5000,
         })
@@ -139,19 +139,19 @@ export default Plugin.define({
       try {
         const response = await rpc.configureOrchestrator(patch)
         const snapshot = (response as { snapshot?: Snapshot }).snapshot
-        if (!snapshot) throw new Error("réponse vide du plugin serveur")
+        if (!snapshot) throw new Error("empty response from server plugin")
         applySnapshot(snapshot)
         const orchestrator = snapshot.orchestrator
         const message = orchestrator
           ? orchestrator.enabled
-            ? `Orchestrateur activé · mode ${orchestrator.mode === "promo" ? "promo (la moins chère en promotion)" : "éco (la moins chère)"}.`
-            : "Orchestrateur désactivé : votre modèle sélectionné est conservé."
-          : "Orchestrateur mis à jour."
+            ? `Orchestrator enabled · mode ${orchestrator.mode === "promo" ? "promo (cheapest on promotion)" : "eco (cheapest overall)"}.`
+            : "Orchestrator disabled: your selected model is kept."
+          : "Orchestrator updated."
         context.ui.toast.show({ title: "OpenRouter", message, variant: "success", duration: 3500 })
       } catch (error) {
         context.ui.toast.show({
           title: "OpenRouter",
-          message: `Orchestrateur non modifié : ${errorText(error)}`,
+          message: `Orchestrator not changed: ${errorText(error)}`,
           variant: "error",
           duration: 5000,
         })
@@ -166,7 +166,7 @@ export default Plugin.define({
           title: "OpenRouter",
           message:
             state.error ??
-            "Les données OpenRouter sont encore en cours de chargement. Réessayez dans quelques secondes.",
+            "OpenRouter data is still loading. Try again in a few seconds.",
         })
         return
       }
@@ -184,7 +184,7 @@ export default Plugin.define({
       commands: [
         {
           id: "openrouter.dashboard",
-          title: "OpenRouter : crédit & usage",
+          title: "OpenRouter: credit & usage",
           group: "OpenRouter",
           palette: true,
           slash: { name: "openrouter", aliases: ["credits", "solde"] },
@@ -192,7 +192,7 @@ export default Plugin.define({
         },
         {
           id: "openrouter.refresh",
-          title: "OpenRouter : actualiser le crédit",
+          title: "OpenRouter: refresh credit",
           group: "OpenRouter",
           palette: true,
           run: () => {
@@ -201,7 +201,7 @@ export default Plugin.define({
         },
         {
           id: "openrouter.orchestrator.toggle",
-          title: "OpenRouter : orchestrateur activer / désactiver",
+          title: "OpenRouter: orchestrator enable / disable",
           group: "OpenRouter",
           palette: true,
           run: () => {
@@ -211,7 +211,7 @@ export default Plugin.define({
         },
         {
           id: "openrouter.orchestrator.mode",
-          title: "OpenRouter : orchestrateur mode promo / éco",
+          title: "OpenRouter: orchestrator promo / eco mode",
           group: "OpenRouter",
           palette: true,
           run: () => {
@@ -232,7 +232,7 @@ export default Plugin.define({
           ? [
               {
                 id: "openrouter.dashboard.refresh",
-                title: "OpenRouter : actualiser",
+                title: "OpenRouter: refresh",
                 bind: "r",
                 run: () => {
                   void manualRefresh()
@@ -240,13 +240,13 @@ export default Plugin.define({
               },
               {
                 id: "openrouter.dashboard.fullscreen",
-                title: "OpenRouter : plein écran",
+                title: "OpenRouter: fullscreen",
                 bind: "f",
                 run: () => panelInput?.toggleFullscreen(),
               },
               {
                 id: "openrouter.dashboard.close",
-                title: "OpenRouter : fermer",
+                title: "OpenRouter: close",
                 bind: "escape",
                 run: () => {
                   context.ui.panel.close()
@@ -316,7 +316,7 @@ export default Plugin.define({
       try {
         unsubscribe()
       } catch (error) {
-        console.warn(`${LOG_PREFIX} désabonnement : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} unsubscribe: ${errorText(error)}`)
       }
       disposeFooter()
       disposeSidebar()

@@ -1,92 +1,92 @@
 # opencode-context-memory
 
-Plugin OpenCode V2 qui affiche en temps réel **l'état du contexte**, **la mémoire / les instructions persistantes** et un **compteur par modèle** dans la TUI.
+OpenCode V2 plugin that shows **context status**, **memory / persistent instructions** and a **per-model counter** live in the TUI.
 
-- **Panneau `/contexte`** : jauge du contexte (utilisé / limite, seuil de compaction, réserve, cache, médias), empreinte mémoire du prompt (prompt système, outils, skills, MCP, AGENTS.md), entrées d'instructions persistantes, répartition détaillée du contexte par catégorie (fichiers lus, Code Mode, shell, raisonnement, conversation…) et compteurs par modèle.
-- **Barre latérale** : carte compacte avec la jauge, la mémoire, le cache, l'état de compaction et le modèle le plus utilisé.
-- **Pied de page du prompt** : `CTX 13 % · MÉM 38,4k`, coloré selon le remplissage du contexte.
-- **Compteurs par modèle** : étapes, tokens (entrée, sortie, raisonnement, cache), coût et part relative, triables par étapes, tokens ou coût.
-- **Temps réel** : mise à jour sur les événements de session (`session.usage.updated`, `session.step.ended`, compaction, changement de modèle, instructions…) avec un rafraîchissement de secours toutes les 20 s.
+- **`/context` panel**: context gauge (used / limit, compaction threshold, reserve, cache, media), prompt memory footprint (system prompt, tools, skills, MCP, AGENTS.md), persistent instruction entries, detailed context breakdown by category (read files, Code Mode, shell, reasoning, conversation…) and per-model counters.
+- **Sidebar**: compact card with the gauge, memory, cache, compaction status and top model.
+- **Prompt footer**: `CTX 13% · MEM 38.4k`, colored according to context usage.
+- **Per-model counters**: steps, tokens (input, output, reasoning, cache), cost and relative share, sortable by steps, tokens or cost.
+- **Live updates**: refreshed on session events (`session.usage.updated`, `session.step.ended`, compaction, model change, instructions…) with a fallback refresh every 20 s.
 
-## Aperçu du panneau
+## Panel preview
 
-![Panneau Contexte & mémoire — contexte, mémoire, répartition et compteurs par modèle](../screenshots/context-memory-dashboard.png)
+![Context & memory panel — context, memory, breakdown and per-model counters](../screenshots/context-memory-dashboard.png)
 
 ```text
-  ◆ Contexte & mémoire · Refonte du portail client                         actualisé à l'instant
+  ◆ Context & memory · Customer portal redesign                            refreshed just now
 
   ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-  │ Contexte                                               source mesurée · 18 étape(s)     │
-  │ ████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 13 %                                                 │
+  │ Context                                              source measured · 18 step(s)       │
+  │ ████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 13%                                                  │
   │ 136k / 1M tokens                                                                        │
-  │ Compaction auto à 891k (15 % du seuil) · réserve 157k                                   │
-  │ Modèle : openrouter/deepseek/deepseek-v4.1-flash-1214                                   │
+  │ Auto-compaction at 891k (15% of threshold) · reserve 157k                               │
+  │ Model: openrouter/deepseek/deepseek-v4.1-flash-1214                                     │
   └──────────────────────────────────────────────────────────────────────────────────────────┘
 
   ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-  │ Mémoire & instructions                                          38,4k (28 % du contexte) │
-  │ Code Mode              █████████░░░░░░░    22,4k          58 %                          │
-  │ Skills                 ████░░░░░░░░░░░░     9,2k          24 %                          │
-  │ Catalogue d'outils     ███░░░░░░░░░░░░░     6,1k          16 %                          │
-  │ Prompt de base         ░░░░░░░░░░░░░░░░      596           2 %                          │
-  │ MCP                    ░░░░░░░░░░░░░░░░      139          <1 %                          │
-  │ Instructions persistantes : 2 entrée(s)                                                 │
-  │ projet/conventions Toujours lancer bun test avant de livrer.                            │
+  │ Memory & instructions                                        38.4k (28% of context)     │
+  │ Code Mode              █████████░░░░░░░    22.4k          58%                           │
+  │ Skills                 ████░░░░░░░░░░░░     9.2k          24%                           │
+  │ Tool catalog           ███░░░░░░░░░░░░░     6.1k          16%                           │
+  │ Base prompt            ░░░░░░░░░░░░░░░░      596           2%                           │
+  │ MCP                    ░░░░░░░░░░░░░░░░      139          <1%                           │
+  │ Persistent instructions: 2 entry(ies)                                                   │
+  │ project/conventions Always run bun test before shipping.                                │
   └──────────────────────────────────────────────────────────────────────────────────────────┘
 
   ┌──────────────────────────────────────────────────────────────────────────────────────────┐
-  │ Compteurs par modèle                                             tri : étapes · 3 modèle(s) │
-  │ 71 session(s) · 2830 étapes · 247 prompts · 410M tokens · 17,61 $                        │
-  │ openai/gpt-6.3-astra                                      914 étapes     119M       0 $  │
-  │ █████████░░░░░░░░░ entrée 2,1M · sortie 495k · raisonnement 32,1k · cache 116M          │
-  │ openrouter/deepseek/deepseek-v4.1-flash-1214              730 étapes     167M    0,81 $  │
-  │ ███████░░░░░░░░░░░ entrée 3,7M · sortie 337k · raisonnement 366k · cache 163M           │
+  │ Per-model counters                                          sort: steps · 3 model(s)    │
+  │ 71 session(s) · 2830 steps · 247 prompts · 410M tokens · $17.61                        │
+  │ openai/gpt-6.3-astra                                       914 steps     119M      $0   │
+  │ █████████░░░░░░░░░ input 2.1M · output 495k · reasoning 32.1k · cache 116M              │
+  │ openrouter/deepseek/deepseek-v4.1-flash-1214               730 steps     167M   $0.81   │
+  │ ███████░░░░░░░░░░░ input 3.7M · output 337k · reasoning 366k · cache 163M               │
   └──────────────────────────────────────────────────────────────────────────────────────────┘
 
-  [r] actualiser · [f] plein écran · [s] tri modèles : étapes · [c] afficher les détails · Échap fermer
+  [r] refresh · [f] fullscreen · [s] model sort: steps · [c] show details · Esc close
 ```
 
 ## Installation
 
-Plugin local OpenCode V2 (`2.7+`). Ajoutez son dossier dans `plugins` de `opencode.json(c)` :
+Local OpenCode V2 plugin (`2.7+`). Add its folder to `plugins` in `opencode.json(c)`:
 
 ```jsonc
 {
   "$schema": "https://opencode.ai/config.json",
   "plugins": [
-    "C:/chemin/vers/openrouter-plugin",
-    "C:/chemin/vers/plan-board-plugin",
-    "C:/chemin/vers/context-memory-plugin"
+    "C:/path/to/openrouter-plugin",
+    "C:/path/to/plan-board-plugin",
+    "C:/path/to/context-memory-plugin"
   ]
 }
 ```
 
-La configuration est rechargée à chaud, sans redémarrage. Le plugin est en lecture seule : le serveur ne sert qu'à déclarer l'identifiant du plugin, la partie TUI interroge directement l'API OpenCode via `context.client`.
+Configuration is reloaded hot, without restarting. The plugin is read-only: the server part only declares the plugin id, and the TUI part queries the OpenCode API directly through `context.client`.
 
-## Utilisation
+## Usage
 
-### Commandes TUI
+### TUI commands
 
-- **`/contexte`** (alias `/context`, `/ctx`, `/memoire`, `/memory`) : ouvre le panneau « Contexte & mémoire » dans la session courante. Sur l'écran d'accueil, affiche le résumé du contexte (si une session est active) et les compteurs par modèle dans une boîte de dialogue.
-- **Palette** : « Contexte & mémoire : ouvrir » et « Contexte & mémoire : actualiser ».
+- **`/context`** (aliases `/contexte`, `/ctx`, `/memory`, `/memoire`): opens the "Context & memory" panel in the current session. On the home screen, shows the context summary (if a session is active) and the per-model counters in a dialog.
+- **Palette**: "Context & memory: open" and "Context & memory: refresh".
 
-### Touches du panneau
+### Panel keys
 
-- `r` actualiser (contexte + instructions + compteurs modèles),
-- `f` plein écran,
-- `s` changer le tri des compteurs par modèle (`étapes` → `tokens` → `coût`),
-- `c` afficher / masquer les détails (top éléments par catégorie, détail du prompt système et des outils, toutes les entrées d'instructions, tous les modèles actifs),
-- `Échap` fermer le panneau.
+- `r` refresh (context + instructions + model counters),
+- `f` fullscreen,
+- `s` cycle the per-model counters sort mode (`steps` → `tokens` → `cost`),
+- `c` show / hide details (top items per category, system prompt and tools details, all instruction entries, all active models),
+- `Esc` close the panel.
 
-### Ce que mesure chaque partie
+### What each part measures
 
-- **Contexte** : `estimatedTotal` (ou `measured`) par rapport à `window.limit`, seuil de compaction automatique (`compactionTrigger`), réserve, dernier appel (sortie / raisonnement), état de compaction de la session.
-- **Cache & session** : tokens d'entrée et de cache (lu / écrit) du dernier appel et de toute la session, échecs de cache, médias, coût et tokens cumulés de la session.
-- **Mémoire & instructions** : empreinte des catégories persistantes du prompt (`baseline`, `codemode`, `cm_catalog`, `mcp`, `skills`, `agents`, `agents_global`, `agents_local`, `notices`) + entrées d'instructions de session fournies via l'API (`experimental.session.instructions.entry.list`). Les fichiers `AGENTS.md` et instructions configurées apparaissent dans ces catégories.
-- **Répartition du contexte** : toutes les catégories de `contextUsage.buckets` (fichiers lus, Code Mode, shell, raisonnement, conversation, etc.) avec leur part du contexte ; `[c]` affiche les plus gros éléments de chaque catégorie.
-- **Compteurs par modèle** : `experimental.session.stats` agrégé sur toutes les sessions : nombre d'étapes, tokens (entrée, sortie, raisonnement, cache lu/écrit), coût et part relative de chaque modèle actif.
+- **Context**: `estimatedTotal` (or `measured`) against `window.limit`, automatic compaction threshold (`compactionTrigger`), reserve, last call (output / reasoning), session compaction state.
+- **Cache & session**: input and cache tokens (read / written) for the last call and for the whole session, cache misses, media, session cost and cumulative tokens.
+- **Memory & instructions**: footprint of the persistent prompt categories (`baseline`, `codemode`, `cm_catalog`, `mcp`, `skills`, `agents`, `agents_global`, `agents_local`, `notices`) plus session instruction entries provided through the API (`experimental.session.instructions.entry.list`). `AGENTS.md` files and configured instructions appear in those categories.
+- **Context breakdown**: all `contextUsage.buckets` categories (read files, Code Mode, shell, reasoning, conversation, etc.) with their share of the context; `[c]` shows the largest items in each category.
+- **Per-model counters**: `experimental.session.stats` aggregated across all sessions: step count, tokens (input, output, reasoning, cache read/write), cost and relative share of each active model.
 
-## Développement
+## Development
 
 ```bash
 bun install

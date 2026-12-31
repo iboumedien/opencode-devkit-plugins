@@ -13,7 +13,7 @@ const POLL_INTERVAL_MS = 30_000
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message
   if (typeof error === "string") return error
-  return "erreur inconnue"
+  return "unknown error"
 }
 
 function normalizeDir(value: string): string {
@@ -84,7 +84,7 @@ export default Plugin.define({
       try {
         const response = await rpc.snapshot({}, rpcOptions())
         const snapshot = (response as { snapshot?: PlanSnapshot }).snapshot
-        if (!snapshot) throw new Error("réponse vide du plugin serveur")
+        if (!snapshot) throw new Error("empty response from server plugin")
         // A newer event/response was applied while this request was in flight: keep it.
         if (startedVersion !== stateVersion) return state.snapshot ?? snapshot
         applySnapshot(snapshot)
@@ -94,7 +94,7 @@ export default Plugin.define({
           setState("loading", false)
           setState(
             "error",
-            `Plugin serveur du plan indisponible : ${errorText(error)}. Vérifiez que le plugin est activé puis appuyez sur r.`,
+            `Development plan server plugin unavailable: ${errorText(error)}. Check that the plugin is enabled, then press r.`,
           )
           if (!state.snapshot) scheduleRetry()
         }
@@ -112,15 +112,15 @@ export default Plugin.define({
         const response = await rpc.snapshot({}, rpcOptions())
         if (disposed) return
         const snapshot = (response as { snapshot?: PlanSnapshot }).snapshot
-        if (!snapshot) throw new Error("réponse vide du plugin serveur")
+        if (!snapshot) throw new Error("empty response from server plugin")
         const applied = startedVersion === stateVersion ? applySnapshot(snapshot) : false
         // If an event landed first, show the confirmation for that newer snapshot instead.
         const current = applied ? snapshot : state.snapshot
         context.ui.toast.show({
-          title: "Plan de développement",
+          title: "Development plan",
           message: current?.hasPlan
-            ? `Plan actualisé : ${current.stats.done}/${current.stats.effectiveTotal} terminés (${formatPercent(current.stats.progress)}).`
-            : "Aucun plan de développement pour ce projet.",
+            ? `Plan refreshed: ${current.stats.done}/${current.stats.effectiveTotal} done (${formatPercent(current.stats.progress)}).`
+            : "No development plan for this project yet.",
           variant: "success",
           duration: 3000,
         })
@@ -128,8 +128,8 @@ export default Plugin.define({
         // A newer snapshot arrived while the request was failing: no need to alarm the user.
         if (!disposed && startedVersion === stateVersion) {
           context.ui.toast.show({
-            title: "Plan de développement",
-            message: `Actualisation impossible : ${errorText(error)}`,
+            title: "Development plan",
+            message: `Refresh failed: ${errorText(error)}`,
             variant: "error",
             duration: 5000,
           })
@@ -144,15 +144,15 @@ export default Plugin.define({
       const snapshot = state.snapshot
       if (!snapshot) {
         void context.ui.dialog.alert({
-          title: "Plan de développement",
+          title: "Development plan",
           message:
             state.error ??
-            "Le plan de développement est encore en cours de chargement. Réessayez dans quelques secondes.",
+            "The development plan is still loading. Try again in a few seconds.",
         })
         return
       }
       // No active session (home screen): fall back to a dialog with the same summary as the tools.
-      void context.ui.dialog.alert({ title: "Plan de développement", message: buildPlanText(snapshot) })
+      void context.ui.dialog.alert({ title: "Development plan", message: buildPlanText(snapshot) })
     }
 
     // Commands and keyboard shortcuts
@@ -162,16 +162,16 @@ export default Plugin.define({
       commands: [
         {
           id: "devplan.dashboard",
-          title: "Plan de développement : ouvrir",
-          group: "Plan de développement",
+          title: "Development plan: open",
+          group: "Development plan",
           palette: true,
           slash: { name: "plan", aliases: ["devplan", "planboard"] },
           run: () => openDashboard(),
         },
         {
           id: "devplan.refresh",
-          title: "Plan de développement : actualiser",
-          group: "Plan de développement",
+          title: "Development plan: refresh",
+          group: "Development plan",
           palette: true,
           run: () => {
             void manualRefresh()
@@ -190,7 +190,7 @@ export default Plugin.define({
           ? [
               {
                 id: "devplan.dashboard.refresh",
-                title: "Plan de développement : actualiser",
+                title: "Development plan: refresh",
                 bind: "r",
                 run: () => {
                   void manualRefresh()
@@ -198,13 +198,13 @@ export default Plugin.define({
               },
               {
                 id: "devplan.dashboard.fullscreen",
-                title: "Plan de développement : plein écran",
+                title: "Development plan: fullscreen",
                 bind: "f",
                 run: () => panelInput?.toggleFullscreen(),
               },
               {
                 id: "devplan.dashboard.toggle",
-                title: "Plan de développement : masquer / afficher les tâches terminées",
+                title: "Development plan: hide / show done tasks",
                 bind: "c",
                 run: () => {
                   setState("showDone", !state.showDone)
@@ -212,7 +212,7 @@ export default Plugin.define({
               },
               {
                 id: "devplan.dashboard.close",
-                title: "Plan de développement : fermer",
+                title: "Development plan: close",
                 bind: "escape",
                 run: () => {
                   context.ui.panel.close()
@@ -266,7 +266,7 @@ export default Plugin.define({
       try {
         unsubscribe()
       } catch (error) {
-        console.warn(`${LOG_PREFIX} désabonnement : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} unsubscribe: ${errorText(error)}`)
       }
       disposeFooter()
       disposeSidebar()

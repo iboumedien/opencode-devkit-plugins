@@ -37,7 +37,7 @@ const LIVE_REFRESH_EVENTS = new Set([
 function errorText(error: unknown): string {
   if (error instanceof Error) return error.message
   if (typeof error === "string") return error
-  return "erreur inconnue"
+  return "unknown error"
 }
 
 function normalizeDir(value: string): string {
@@ -116,7 +116,7 @@ export default Plugin.define({
 
     async function fetchUsage(sessionID: string): Promise<SessionContextUsageInfo> {
       const api = context.client?.experimental?.session?.contextUsage
-      if (typeof api !== "function") throw new Error("API d'usage du contexte indisponible")
+      if (typeof api !== "function") throw new Error("Context usage API unavailable")
       return await api({ sessionID, topItems: 4, includeText: false })
     }
 
@@ -129,7 +129,7 @@ export default Plugin.define({
 
     async function fetchStats(): Promise<SessionStatsInfo> {
       const api = context.client?.experimental?.session?.stats
-      if (typeof api !== "function") throw new Error("API des statistiques indisponibles")
+      if (typeof api !== "function") throw new Error("Stats API unavailable")
       return await api({ tools: "none" })
     }
 
@@ -140,7 +140,7 @@ export default Plugin.define({
         setState("stats", stats)
         setState("statsError", null)
       } catch (error) {
-        if (!disposed) setState("statsError", `Compteurs par modèle indisponibles : ${errorText(error)}`)
+        if (!disposed) setState("statsError", `Per-model counters unavailable: ${errorText(error)}`)
       }
     }
 
@@ -180,7 +180,7 @@ export default Plugin.define({
       } else {
         setState(
           "error",
-          `Contexte indisponible : ${errorText(usageResult.reason)}. Vérifiez que le plugin est activé puis appuyez sur r.`,
+          `Context unavailable: ${errorText(usageResult.reason)}. Check that the plugin is enabled, then press r.`,
         )
       }
 
@@ -188,7 +188,7 @@ export default Plugin.define({
         setState("stats", statsResult.value as SessionStatsInfo)
         setState("statsError", null)
       } else {
-        setState("statsError", `Compteurs par modèle indisponibles : ${errorText(statsResult.reason)}`)
+        setState("statsError", `Per-model counters unavailable: ${errorText(statsResult.reason)}`)
       }
 
       setState("loading", false)
@@ -236,16 +236,16 @@ export default Plugin.define({
           setState("statsError", null)
           setState("fetchedAt", Date.now())
           context.ui.toast.show({
-            title: "Contexte & mémoire",
-            message: `Compteurs par modèle actualisés (${statsModels(stats).length} modèle(s)).`,
+            title: "Context & memory",
+            message: `Per-model counters refreshed (${statsModels(stats).length} model(s)).`,
             variant: "success",
             duration: 3000,
           })
         } catch (error) {
           if (!disposed) {
             context.ui.toast.show({
-              title: "Contexte & mémoire",
-              message: `Actualisation impossible : ${errorText(error)}`,
+              title: "Context & memory",
+              message: `Refresh failed: ${errorText(error)}`,
               variant: "error",
               duration: 5000,
             })
@@ -260,8 +260,8 @@ export default Plugin.define({
       if (disposed || activeSessionID !== sessionID) return
       if (result.usageOk && state.usage) {
         context.ui.toast.show({
-          title: "Contexte & mémoire",
-          message: `Contexte actualisé : ${formatPercent(contextRatio(state.usage))} (${formatTokens(
+          title: "Context & memory",
+          message: `Context refreshed: ${formatPercent(contextRatio(state.usage))} (${formatTokens(
             contextUsedTokens(state.usage),
           )} / ${formatTokens(contextLimit(state.usage))}).`,
           variant: "success",
@@ -269,8 +269,8 @@ export default Plugin.define({
         })
       } else {
         context.ui.toast.show({
-          title: "Contexte & mémoire",
-          message: `Actualisation impossible : ${state.error ?? state.statsError ?? "erreur inconnue"}`,
+          title: "Context & memory",
+          message: `Refresh failed: ${state.error ?? state.statsError ?? "unknown error"}`,
           variant: "error",
           duration: 5000,
         })
@@ -293,7 +293,7 @@ export default Plugin.define({
         try {
           usage = await fetchUsage(sessionID)
         } catch (error) {
-          if (!disposed) setState("error", `Contexte indisponible : ${errorText(error)}`)
+          if (!disposed) setState("error", `Context unavailable: ${errorText(error)}`)
         }
       }
 
@@ -306,7 +306,7 @@ export default Plugin.define({
             setState("statsError", null)
           }
         } catch (error) {
-          if (!disposed) setState("statsError", `Compteurs par modèle indisponibles : ${errorText(error)}`)
+          if (!disposed) setState("statsError", `Per-model counters unavailable: ${errorText(error)}`)
         }
       }
 
@@ -314,9 +314,9 @@ export default Plugin.define({
       if (usage) parts.push(buildContextSummaryText(usage, state.instructions))
       if (stats) parts.push(buildModelCountersText(stats, state.sortMode, 8))
       if (parts.length === 0) {
-        parts.push(state.error ?? state.statsError ?? "Aucune session active et aucun compteur modèle disponible.")
+        parts.push(state.error ?? state.statsError ?? "No active session and no model counters available.")
       }
-      await context.ui.dialog.alert({ title: "Contexte & mémoire", message: parts.join("\n\n") })
+      await context.ui.dialog.alert({ title: "Context & memory", message: parts.join("\n\n") })
     }
 
     function cycleSortMode(): void {
@@ -334,18 +334,18 @@ export default Plugin.define({
       commands: [
         {
           id: "context-memory.dashboard",
-          title: "Contexte & mémoire : ouvrir",
-          group: "Contexte & mémoire",
+          title: "Context & memory: open",
+          group: "Context & memory",
           palette: true,
-          slash: { name: "contexte", aliases: ["context", "ctx", "memoire", "memory"] },
+          slash: { name: "context", aliases: ["contexte", "ctx", "memory", "memoire"] },
           run: () => {
             void openDashboard()
           },
         },
         {
           id: "context-memory.refresh",
-          title: "Contexte & mémoire : actualiser",
-          group: "Contexte & mémoire",
+          title: "Context & memory: refresh",
+          group: "Context & memory",
           palette: true,
           run: () => {
             void manualRefresh()
@@ -364,7 +364,7 @@ export default Plugin.define({
           ? [
               {
                 id: "context-memory.dashboard.refresh",
-                title: "Contexte & mémoire : actualiser",
+                title: "Context & memory: refresh",
                 bind: "r",
                 run: () => {
                   void manualRefresh()
@@ -372,25 +372,25 @@ export default Plugin.define({
               },
               {
                 id: "context-memory.dashboard.fullscreen",
-                title: "Contexte & mémoire : plein écran",
+                title: "Context & memory: fullscreen",
                 bind: "f",
                 run: () => panelInput?.toggleFullscreen(),
               },
               {
                 id: "context-memory.dashboard.sort",
-                title: "Contexte & mémoire : trier les modèles (étapes / tokens / coût)",
+                title: "Context & memory: sort models (steps / tokens / cost)",
                 bind: "s",
                 run: () => cycleSortMode(),
               },
               {
                 id: "context-memory.dashboard.details",
-                title: "Contexte & mémoire : masquer / afficher les détails",
+                title: "Context & memory: hide / show details",
                 bind: "c",
                 run: () => toggleDetails(),
               },
               {
                 id: "context-memory.dashboard.close",
-                title: "Contexte & mémoire : fermer",
+                title: "Context & memory: close",
                 bind: "escape",
                 run: () => {
                   context.ui.panel.close()
@@ -461,7 +461,7 @@ export default Plugin.define({
       try {
         stopEvents()
       } catch (error) {
-        console.warn(`${LOG_PREFIX} désabonnement : ${errorText(error)}`)
+        console.warn(`${LOG_PREFIX} unsubscribe: ${errorText(error)}`)
       }
       disposeRoot()
       disposeSidebar()

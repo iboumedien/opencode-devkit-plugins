@@ -150,8 +150,8 @@ export function makeStats(overrides: Partial<SessionStatsInfo> = {}): SessionSta
 
 export function makeInstructions(): InstructionEntryInfo[] {
   return [
-    { key: "projet/conventions", value: "Toujours lancer bun test avant de livrer." },
-    { key: "user/langue", value: { lang: "fr" } },
+    { key: "project/conventions", value: "Always run bun test before shipping." },
+    { key: "user/language", value: { lang: "en" } },
   ]
 }
 
@@ -170,7 +170,7 @@ export function makeSession(overrides: Partial<SessionInfo> = {}): SessionInfo {
     },
     outcome: "succeeded",
     time: { created: NOW - 1_700_000, updated: NOW, busy: NOW - 100_000, idle: NOW - 90_000 },
-    title: "Session de test",
+    title: "Test session",
     location: LOCATION,
     ...overrides,
   }
